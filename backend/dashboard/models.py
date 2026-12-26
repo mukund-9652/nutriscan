@@ -1,0 +1,28 @@
+from django.db import models
+from django.contrib.auth.models import User
+
+
+MEAL_TYPE_CHOICES = [
+    ('breakfast', 'Breakfast'),
+    ('lunch', 'Lunch'),
+    ('dinner', 'Dinner'),
+    ('snack', 'Snack'),
+]
+
+
+class NutritionLog(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='nutrition_logs')
+    date = models.DateField()
+    meal_type = models.CharField(max_length=10, choices=MEAL_TYPE_CHOICES)
+    food_name = models.CharField(max_length=200)
+    calories = models.FloatField(default=0)
+    protein = models.FloatField(default=0)
+    carbs = models.FloatField(default=0)
+    fat = models.FloatField(default=0)
+    fiber = models.FloatField(default=0)
+
+    class Meta:
+        ordering = ['-date', 'meal_type']
+
+    def __str__(self):
+        return f"{self.food_name} - {self.date}"

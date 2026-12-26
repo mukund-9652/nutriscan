@@ -1,0 +1,114 @@
+from django.db import models
+from django.contrib.auth.models import User
+
+
+ACTIVITY_CHOICES = [
+    ('sedentary', 'Sedentary'),
+    ('light', 'Lightly Active'),
+    ('moderate', 'Moderately Active'),
+    ('active', 'Very Active'),
+    ('extra', 'Extra Active'),
+]
+
+GOAL_CHOICES = [
+    ('lose', 'Lose Weight'),
+    ('gain', 'Gain Muscle'),
+    ('maintain', 'Maintain Weight'),
+]
+
+GENDER_CHOICES = [
+    ('male', 'Male'),
+    ('female', 'Female'),
+    ('other', 'Other'),
+]
+
+ALLERGEN_CHOICES = [
+    ('peanuts', 'Peanuts'),
+    ('tree_nuts', 'Tree Nuts'),
+    ('milk', 'Milk/Dairy'),
+    ('eggs', 'Eggs'),
+    ('wheat', 'Wheat/Gluten'),
+    ('soy', 'Soy'),
+    ('fish', 'Fish'),
+    ('shellfish', 'Shellfish'),
+    ('sesame', 'Sesame'),
+]
+
+RESTRICTION_CHOICES = [
+    ('vegan', 'Vegan'),
+    ('vegetarian', 'Vegetarian'),
+    ('keto', 'Keto'),
+    ('diabetic', 'Diabetic'),
+    ('halal', 'Halal'),
+    ('kosher', 'Kosher'),
+    ('lactose_free', 'Lactose Free'),
+    ('gluten_free', 'Gluten Free'),
+]
+
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    age = models.PositiveIntegerField(null=True, blank=True)
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, blank=True)
+    height_cm = models.FloatField(null=True, blank=True)
+    weight_kg = models.FloatField(null=True, blank=True)
+    activity_level = models.CharField(max_length=10, choices=ACTIVITY_CHOICES, default='moderate')
+    goal = models.CharField(max_length=10, choices=GOAL_CHOICES, default='maintain')
+
+    def __str__(self):
+        return f"{self.user.username}'s profile"
+
+    @property
+    def bmi(self):
+        if self.height_cm and self.weight_kg:
+            height_m = self.height_cm / 100
+            return round(self.weight_kg / (height_m ** 2), 1)
+        return None
+
+    @property
+    def bmi_category(self):
+        bmi = self.bmi
+        if bmi is None:
+            return None
+        if bmi < 18.5:
+            return 'Underweight'
+        if bmi < 25:
+            return 'Normal'
+        if bmi < 30:
+            return 'Overweight'
+        return 'Obese'
+
+    @property
+    def daily_calorie_target(self):
+        if not all([self.age, self.gender, self.height_cm, self.weight_kg]):
+            return None
+        if self.gender == 'male':
+            bmr = 10 * self.weight_kg + 6.25 * self.height_cm - 5 * self.age + 5
+        else:
+            bmr = 10 * self.weight_kg + 6.25 * self.height_cm - 5 * self.age - 161
+        multipliers = {'sedentary': 1.2, 'light': 1.375, 'moderate': 1.55, 'active': 1.725, 'extra': 1.9}
+        tdee = bmr * multipliers.get(self.activity_level, 1.55)
+        adjustments = {'lose': -500, 'gain': 300, 'maintain': 0}
+        return round(tdee + adjustments.get(self.goal, 0))
+
+
+class Allergy(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='allergies')
+    allergen = models.CharField(max_length=20, choices=ALLERGEN_CHOICES)
+
+    class Meta:
+        unique_together = ['user', 'allergen']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.allergen}"
+
+
+class DietaryRestriction(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='restrictions')
+    restriction = models.CharField(max_length=20, choices=RESTRICTION_CHOICES)
+
+    class Meta:
+        unique_together = ['user', 'restriction']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.restriction}"

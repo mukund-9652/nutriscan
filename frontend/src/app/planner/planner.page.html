@@ -1,0 +1,62 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>AI Meal Planner</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="generate()" [disabled]="generating">
+        <ion-icon name="sparkles-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ion-spinner *ngIf="generating" class="ion-margin"></ion-spinner>
+  <p *ngIf="generating" class="ion-text-center">Generating your personalized meal plan with AI...</p>
+
+  <ion-text color="danger" *ngIf="error"><p class="ion-padding">{{ error }}</p></ion-text>
+
+  <div *ngIf="!currentPlan && !generating" class="ion-text-center ion-padding">
+    <ion-icon name="calendar-outline" style="font-size: 64px; color: var(--ion-color-medium);"></ion-icon>
+    <p>No meal plans yet. Tap the sparkle icon to generate one!</p>
+    <ion-button (click)="generate()">Generate Meal Plan</ion-button>
+  </div>
+
+  <div *ngIf="currentPlan">
+    <ion-segment [(ngModel)]="showGrocery" [value]="false">
+      <ion-segment-button [value]="false">Meals</ion-segment-button>
+      <ion-segment-button [value]="true">Grocery List</ion-segment-button>
+    </ion-segment>
+
+    <!-- Meals View -->
+    <div *ngIf="!showGrocery">
+      <ion-card *ngFor="let day of currentPlan.days">
+        <ion-card-header>
+          <ion-card-title>{{ day.day_name }}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div *ngFor="let mealType of ['breakfast', 'lunch', 'dinner', 'snacks']">
+            <h3 style="text-transform: capitalize;">{{ mealType }}</h3>
+            <ion-item *ngFor="let meal of day[mealType]" lines="none">
+              <ion-label>
+                <h3>{{ meal.name }}</h3>
+                <p>{{ meal.calories }} kcal</p>
+              </ion-label>
+            </ion-item>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <!-- Grocery List -->
+    <ion-list *ngIf="showGrocery">
+      <ion-item *ngFor="let item of groceryList" (click)="toggleGrocery(item.id)">
+        <ion-checkbox slot="start" [checked]="item.is_purchased"></ion-checkbox>
+        <ion-label [class.purchased]="item.is_purchased">
+          <h2>{{ item.name }}</h2>
+          <p>{{ item.quantity }} {{ item.unit }}</p>
+        </ion-label>
+        <ion-badge slot="end" color="medium">{{ item.category }}</ion-badge>
+      </ion-item>
+    </ion-list>
+  </div>
+</ion-content>

@@ -1,0 +1,78 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Nutrition Dashboard</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="logMeal()">
+        <ion-icon name="add-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <!-- Today's Progress -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Today's Intake</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <div class="macro-row">
+        <div class="macro">
+          <div class="macro-value">{{ today.totals.calories }}</div>
+          <div class="macro-target">/ {{ targets.calories }} kcal</div>
+          <ion-progress-bar [value]="pct(today.totals.calories, targets.calories) / 100"
+                            [color]="pct(today.totals.calories, targets.calories) > 100 ? 'danger' : 'primary'">
+          </ion-progress-bar>
+          <div class="macro-label">Calories</div>
+        </div>
+      </div>
+
+      <div class="macro-row">
+        <div class="macro">
+          <div class="macro-label">Protein</div>
+          <ion-progress-bar [value]="pct(today.totals.protein, targets.protein) / 100" color="success"></ion-progress-bar>
+          <small>{{ today.totals.protein }}g / {{ targets.protein }}g</small>
+        </div>
+        <div class="macro">
+          <div class="macro-label">Carbs</div>
+          <ion-progress-bar [value]="pct(today.totals.carbs, targets.carbs) / 100" color="warning"></ion-progress-bar>
+          <small>{{ today.totals.carbs }}g / {{ targets.carbs }}g</small>
+        </div>
+        <div class="macro">
+          <div class="macro-label">Fat</div>
+          <ion-progress-bar [value]="pct(today.totals.fat, targets.fat) / 100" color="tertiary"></ion-progress-bar>
+          <small>{{ today.totals.fat }}g / {{ targets.fat }}g</small>
+        </div>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Today's Meals -->
+  <ion-list *ngIf="today.meals?.length">
+    <ion-list-header><ion-label>Logged Today</ion-label></ion-list-header>
+    <ion-item *ngFor="let m of today.meals">
+      <ion-label>
+        <h3>{{ m.food_name }}</h3>
+        <p>{{ m.meal_type }} &middot; {{ m.calories }} kcal</p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+  <!-- Weekly Overview -->
+  <ion-card *ngIf="weekData.length">
+    <ion-card-header>
+      <ion-card-title>This Week</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-item *ngFor="let day of weekData" lines="none">
+        <ion-label>
+          <h3>{{ day.day_name }}</h3>
+          <ion-progress-bar [value]="pct(day.calories, targets.calories) / 100"
+                            [color]="day.calories > targets.calories ? 'danger' : 'primary'">
+          </ion-progress-bar>
+          <small>{{ day.calories }} / {{ targets.calories }} kcal</small>
+        </ion-label>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

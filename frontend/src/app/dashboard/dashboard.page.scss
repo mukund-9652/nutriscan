@@ -1,0 +1,13 @@
+.macro-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  .macro {
+    flex: 1;
+    text-align: center;
+    .macro-value { font-size: 1.5rem; font-weight: bold; }
+    .macro-target { font-size: 0.8rem; color: var(--ion-color-medium); }
+    .macro-label { font-size: 0.85rem; margin-top: 4px; font-weight: 500; }
+    small { color: var(--ion-color-medium); }
+  }
+}

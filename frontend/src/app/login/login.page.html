@@ -1,0 +1,23 @@
+<ion-content class="ion-padding">
+  <div class="login-container">
+    <h1>NutriScan</h1>
+    <p>Your personal nutrition companion</p>
+
+    <ion-item>
+      <ion-input label="Username" labelPlacement="floating" [(ngModel)]="username"></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-input label="Password" labelPlacement="floating" type="password" [(ngModel)]="password"></ion-input>
+    </ion-item>
+
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <ion-button expand="block" (click)="login()" [disabled]="!username || !password" class="ion-margin-top">
+      Log In
+    </ion-button>
+
+    <ion-button expand="block" fill="clear" routerLink="/register">
+      Create an account
+    </ion-button>
+  </div>
+</ion-content>
