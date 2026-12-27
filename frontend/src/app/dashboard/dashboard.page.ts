@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { AlertController } from '@ionic/angular';
+import { AlertController, ActionSheetController } from '@ionic/angular';
 import { ApiService } from '../services/api.service';
 
 @Component({
@@ -14,7 +14,7 @@ export class DashboardPage implements OnInit {
   targets: any = { calories: 2000, protein: 150, carbs: 200, fat: 67, fiber: 30 };
   weekData: any[] = [];
 
-  constructor(private api: ApiService, private alertCtrl: AlertController, private cdr: ChangeDetectorRef) {}
+  constructor(private api: ApiService, private alertCtrl: AlertController, private actionSheetCtrl: ActionSheetController, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() { this.load(); }
 
@@ -61,5 +61,88 @@ export class DashboardPage implements OnInit {
       ],
     });
     await alert.present();
+  }
+
+  async editMeal(meal: any) {
+    const sheet = await this.actionSheetCtrl.create({
+      header: meal.food_name,
+      buttons: [
+        {
+          text: 'Edit',
+          icon: 'create-outline',
+          handler: () => { this.showEditAlert(meal); },
+        },
+        {
+          text: 'Delete',
+          icon: 'trash-outline',
+          role: 'destructive',
+          handler: () => { this.api.deleteMeal(meal.id).subscribe(() => this.load()); },
+        },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  async showEditAlert(meal: any) {
+    const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
+    const alert = await this.alertCtrl.create({
+      header: 'Edit Meal',
+      inputs: [
+        { name: 'food_name', placeholder: 'Food name', type: 'text', value: meal.food_name },
+        { name: 'calories', placeholder: 'Calories', type: 'number', value: meal.calories },
+        { name: 'protein', placeholder: 'Protein (g)', type: 'number', value: meal.protein },
+        { name: 'carbs', placeholder: 'Carbs (g)', type: 'number', value: meal.carbs },
+        { name: 'fat', placeholder: 'Fat (g)', type: 'number', value: meal.fat },
+      ],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Change Type',
+          handler: (data) => {
+            this.pickMealType(meal.id, data);
+            return true;
+          },
+        },
+        {
+          text: 'Save',
+          handler: (data) => {
+            this.api.updateMeal(meal.id, {
+              food_name: data.food_name,
+              calories: +data.calories || 0,
+              protein: +data.protein || 0,
+              carbs: +data.carbs || 0,
+              fat: +data.fat || 0,
+            }).subscribe(() => this.load());
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  async pickMealType(mealId: number, pendingData: any) {
+    const sheet = await this.actionSheetCtrl.create({
+      header: 'Meal Type',
+      buttons: [
+        { text: '🌅 Breakfast', handler: () => this.saveMealWithType(mealId, pendingData, 'breakfast') },
+        { text: '☀️ Lunch', handler: () => this.saveMealWithType(mealId, pendingData, 'lunch') },
+        { text: '🌙 Dinner', handler: () => this.saveMealWithType(mealId, pendingData, 'dinner') },
+        { text: '🍿 Snack', handler: () => this.saveMealWithType(mealId, pendingData, 'snack') },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  saveMealWithType(mealId: number, data: any, mealType: string) {
+    this.api.updateMeal(mealId, {
+      food_name: data.food_name,
+      calories: +data.calories || 0,
+      protein: +data.protein || 0,
+      carbs: +data.carbs || 0,
+      fat: +data.fat || 0,
+      meal_type: mealType,
+    }).subscribe(() => this.load());
   }
 }

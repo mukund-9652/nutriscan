@@ -47,6 +47,8 @@ export class ApiService {
 
   // Dashboard
   logNutrition(data: any) { return this.http.post(`${this.url}/dashboard/log/`, data, { withCredentials: true }); }
+  updateMeal(id: number, data: any) { return this.http.put(`${this.url}/dashboard/log/${id}/`, data, { withCredentials: true }); }
+  deleteMeal(id: number) { return this.http.delete(`${this.url}/dashboard/log/${id}/`, { withCredentials: true }); }
   getTodaySummary() { return this.http.get<any>(`${this.url}/dashboard/today/`, { withCredentials: true }); }
   getWeekSummary() { return this.http.get<any[]>(`${this.url}/dashboard/week/`, { withCredentials: true }); }
   getDailyTargets() { return this.http.get<any>(`${this.url}/dashboard/targets/`, { withCredentials: true }); }

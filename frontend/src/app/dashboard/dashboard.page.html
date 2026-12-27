@@ -61,7 +61,7 @@
       <span class="section-badge">{{ today.meals.length }}</span>
     </div>
     <div class="meals-card">
-      <div *ngFor="let m of today.meals; let last = last" class="meal-row" [class.no-border]="last">
+      <div *ngFor="let m of today.meals; let last = last" class="meal-row" [class.no-border]="last" (click)="editMeal(m)">
         <div class="meal-dot" [ngClass]="m.meal_type"></div>
         <div class="meal-info">
           <span class="meal-name">{{ m.food_name }}</span>

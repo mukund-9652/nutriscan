@@ -5,6 +5,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import PantryItem
 from .serializers import PantryItemSerializer
+from dashboard.views import log_activity
 
 
 class PantryListCreate(generics.ListCreateAPIView):
@@ -14,7 +15,8 @@ class PantryListCreate(generics.ListCreateAPIView):
         return PantryItem.objects.filter(user=self.request.user).select_related('product')
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        instance = serializer.save(user=self.request.user)
+        log_activity(self.request.user, 'pantry_added', instance.custom_name or '')
 
 
 class PantryDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -22,6 +24,14 @@ class PantryDetail(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return PantryItem.objects.filter(user=self.request.user)
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        log_activity(self.request.user, 'pantry_edited', instance.custom_name or '')
+
+    def perform_destroy(self, instance):
+        log_activity(self.request.user, 'pantry_deleted', instance.custom_name or '')
+        instance.delete()
 
 
 @api_view(['GET'])

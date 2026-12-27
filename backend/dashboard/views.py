@@ -4,8 +4,12 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from accounts.models import UserProfile
-from .models import NutritionLog
+from .models import NutritionLog, ActivityLog
 from .serializers import NutritionLogSerializer
+
+
+def log_activity(user, action, detail=''):
+    ActivityLog.objects.create(user=user, action=action, detail=detail)
 
 
 @api_view(['POST'])
@@ -13,7 +17,25 @@ def log_nutrition(request):
     serializer = NutritionLogSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     serializer.save(user=request.user)
+    log_activity(request.user, 'meal_logged', f"{serializer.data.get('food_name')} ({serializer.data.get('calories')} kcal)")
     return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(['PUT', 'DELETE'])
+def meal_detail(request, pk):
+    try:
+        log = NutritionLog.objects.get(pk=pk, user=request.user)
+    except NutritionLog.DoesNotExist:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+    if request.method == 'DELETE':
+        log_activity(request.user, 'meal_deleted', log.food_name)
+        log.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    serializer = NutritionLogSerializer(log, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    log_activity(request.user, 'meal_edited', log.food_name)
+    return Response(serializer.data)
 
 
 @api_view(['GET'])
