@@ -55,7 +55,13 @@ class UserProfile(models.Model):
     activity_level = models.CharField(max_length=10, choices=ACTIVITY_CHOICES, default='moderate')
     goal = models.CharField(max_length=10, choices=GOAL_CHOICES, default='maintain')
     smokes = models.BooleanField(default=False)
+    smoking_frequency = models.CharField(max_length=15, blank=True, default='', choices=[
+        ('occasional', 'Occasional'), ('daily', 'Daily'), ('heavy', 'Heavy (10+/day)'),
+    ])
     drinks_alcohol = models.BooleanField(default=False)
+    drinking_frequency = models.CharField(max_length=15, blank=True, default='', choices=[
+        ('social', 'Social (1-2/month)'), ('weekly', 'Weekly'), ('frequent', 'Frequent (3+/week)'), ('daily', 'Daily'),
+    ])
     has_diabetes = models.BooleanField(default=False)
     diabetes_type = models.CharField(max_length=10, blank=True, default='', choices=[('type1', 'Type 1'), ('type2', 'Type 2'), ('pre', 'Pre-diabetic')])
     has_hypertension = models.BooleanField(default=False)
@@ -97,6 +103,28 @@ class UserProfile(models.Model):
         tdee = bmr * multipliers.get(self.activity_level, 1.55)
         adjustments = {'lose': -500, 'gain': 300, 'maintain': 0}
         return round(tdee + adjustments.get(self.goal, 0))
+
+
+DRINK_TYPE_CHOICES = [
+    ('beer', 'Beer'),
+    ('wine', 'Wine'),
+    ('spirits', 'Spirits/Liquor'),
+    ('cocktail', 'Cocktail'),
+    ('other', 'Other'),
+]
+
+
+class DrinkLog(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='drink_logs')
+    drink_type = models.CharField(max_length=10, choices=DRINK_TYPE_CHOICES)
+    quantity = models.PositiveIntegerField(default=1, help_text='Number of drinks')
+    logged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-logged_at']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.quantity}x {self.drink_type} - {self.logged_at}"
 
 
 class Allergy(models.Model):

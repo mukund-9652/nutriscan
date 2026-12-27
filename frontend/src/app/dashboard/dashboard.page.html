@@ -54,6 +54,37 @@
     </div>
   </div>
 
+  <!-- Recovery Helper -->
+  <div *ngIf="recovery?.active" class="section">
+    <div class="recovery-card">
+      <div class="recovery-header">
+        <span class="recovery-icon">🩺</span>
+        <div>
+          <span class="recovery-title">Post-Drink Recovery</span>
+          <span class="recovery-sub">{{ recovery.total_drinks }} drink{{ recovery.total_drinks > 1 ? 's' : '' }} in last 24h · {{ recovery.hours_since_last }}h ago</span>
+        </div>
+      </div>
+      <div *ngFor="let tip of recovery.tips" class="recovery-tip" [class.high]="tip.priority === 'high'" [class.medium]="tip.priority === 'medium'">
+        <span class="tip-icon">{{ tip.icon }}</span>
+        <div class="tip-body">
+          <span class="tip-title">{{ tip.title }}</span>
+          <span class="tip-detail">{{ tip.detail }}</span>
+        </div>
+      </div>
+      <div class="recovery-badge" *ngIf="recovery.ai_powered">
+        <ion-icon name="sparkles-outline"></ion-icon> AI-personalized tips
+      </div>
+    </div>
+  </div>
+
+  <!-- Log a Drink -->
+  <div class="section" *ngIf="profile?.drinks_alcohol">
+    <ion-button expand="block" fill="outline" shape="round" color="secondary" (click)="logDrink()">
+      <ion-icon name="wine-outline" slot="start"></ion-icon>
+      Log a Drink
+    </ion-button>
+  </div>
+
   <!-- Meals -->
   <div *ngIf="today.meals?.length" class="section">
     <div class="section-header">

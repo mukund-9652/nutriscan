@@ -11,4 +11,6 @@ urlpatterns = [
     path('profile/allergies/<int:pk>/', views.AllergyDelete.as_view()),
     path('profile/restrictions/', views.RestrictionListCreate.as_view()),
     path('profile/restrictions/<int:pk>/', views.RestrictionDelete.as_view()),
+    path('drinks/', views.drink_log_view),
+    path('drinks/recovery/', views.recovery_tips),
 ]

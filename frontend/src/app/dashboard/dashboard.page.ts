@@ -13,6 +13,8 @@ export class DashboardPage implements OnInit {
   today: any = { totals: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }, meals: [] };
   targets: any = { calories: 2000, protein: 150, carbs: 200, fat: 67, fiber: 30 };
   weekData: any[] = [];
+  recovery: any = null;
+  profile: any = {};
 
   constructor(private api: ApiService, private alertCtrl: AlertController, private actionSheetCtrl: ActionSheetController, private cdr: ChangeDetectorRef) {}
 
@@ -24,6 +26,8 @@ export class DashboardPage implements OnInit {
     this.api.getTodaySummary().subscribe(d => { this.today = d; this.cdr.detectChanges(); });
     this.api.getDailyTargets().subscribe(t => { this.targets = t; this.cdr.detectChanges(); });
     this.api.getWeekSummary().subscribe(w => { this.weekData = w; this.cdr.detectChanges(); });
+    this.api.getProfile().subscribe(p => { this.profile = p; this.cdr.detectChanges(); });
+    this.api.getRecoveryTips().subscribe(r => { this.recovery = r; this.cdr.detectChanges(); });
   }
 
   pct(current: number, target: number): number {
@@ -133,6 +137,38 @@ export class DashboardPage implements OnInit {
       ],
     });
     await sheet.present();
+  }
+
+  async logDrink() {
+    const sheet = await this.actionSheetCtrl.create({
+      header: 'What did you drink?',
+      buttons: [
+        { text: '🍺 Beer', handler: () => this.confirmDrink('beer') },
+        { text: '🍷 Wine', handler: () => this.confirmDrink('wine') },
+        { text: '🥃 Spirits/Liquor', handler: () => this.confirmDrink('spirits') },
+        { text: '🍹 Cocktail', handler: () => this.confirmDrink('cocktail') },
+        { text: '🍶 Other', handler: () => this.confirmDrink('other') },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  async confirmDrink(drinkType: string) {
+    const alert = await this.alertCtrl.create({
+      header: 'How many?',
+      inputs: [{ name: 'quantity', type: 'number', value: '1', min: 1, max: 20 }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Log',
+          handler: (data) => {
+            this.api.logDrink({ drink_type: drinkType, quantity: +data.quantity || 1 }).subscribe(() => this.load());
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
   saveMealWithType(mealId: number, data: any, mealType: string) {

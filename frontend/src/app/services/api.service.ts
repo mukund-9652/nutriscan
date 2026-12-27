@@ -52,4 +52,9 @@ export class ApiService {
   getTodaySummary() { return this.http.get<any>(`${this.url}/dashboard/today/`, { withCredentials: true }); }
   getWeekSummary() { return this.http.get<any[]>(`${this.url}/dashboard/week/`, { withCredentials: true }); }
   getDailyTargets() { return this.http.get<any>(`${this.url}/dashboard/targets/`, { withCredentials: true }); }
+
+  // Drinks & Recovery
+  logDrink(data: any) { return this.http.post(`${this.url}/auth/drinks/`, data, { withCredentials: true }); }
+  getDrinkLogs() { return this.http.get<any[]>(`${this.url}/auth/drinks/`, { withCredentials: true }); }
+  getRecoveryTips() { return this.http.get<any>(`${this.url}/auth/drinks/recovery/`, { withCredentials: true }); }
 }

@@ -97,10 +97,25 @@
         <ion-label>Smoker</ion-label>
         <ion-toggle [(ngModel)]="profile.smokes" slot="end" color="medium"></ion-toggle>
       </ion-item>
+      <ion-item *ngIf="profile.smokes" fill="outline" class="form-item full sub-item">
+        <ion-select label="How often?" labelPlacement="floating" [(ngModel)]="profile.smoking_frequency" interface="action-sheet">
+          <ion-select-option value="occasional">Occasional</ion-select-option>
+          <ion-select-option value="daily">Daily</ion-select-option>
+          <ion-select-option value="heavy">Heavy (10+/day)</ion-select-option>
+        </ion-select>
+      </ion-item>
       <ion-item lines="none" class="toggle-item">
         <ion-icon name="wine-outline" slot="start" color="secondary"></ion-icon>
         <ion-label>Drinks Alcohol</ion-label>
         <ion-toggle [(ngModel)]="profile.drinks_alcohol" slot="end" color="secondary"></ion-toggle>
+      </ion-item>
+      <ion-item *ngIf="profile.drinks_alcohol" fill="outline" class="form-item full sub-item">
+        <ion-select label="How often?" labelPlacement="floating" [(ngModel)]="profile.drinking_frequency" interface="action-sheet">
+          <ion-select-option value="social">Social (1-2/month)</ion-select-option>
+          <ion-select-option value="weekly">Weekly</ion-select-option>
+          <ion-select-option value="frequent">Frequent (3+/week)</ion-select-option>
+          <ion-select-option value="daily">Daily</ion-select-option>
+        </ion-select>
       </ion-item>
     </div>
   </div>

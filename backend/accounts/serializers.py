@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models import UserProfile, Allergy, DietaryRestriction
+from .models import UserProfile, Allergy, DietaryRestriction, DrinkLog
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -33,7 +33,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
         model = UserProfile
         fields = ['username', 'age', 'gender', 'height_cm', 'weight_kg',
                   'activity_level', 'goal', 'bmi', 'bmi_category', 'daily_calorie_target',
-                  'smokes', 'drinks_alcohol', 'has_diabetes', 'diabetes_type',
+                  'smokes', 'smoking_frequency', 'drinks_alcohol', 'drinking_frequency',
+                  'has_diabetes', 'diabetes_type',
                   'has_hypertension', 'has_cholesterol', 'meal_preference']
 
 
@@ -49,3 +50,10 @@ class DietaryRestrictionSerializer(serializers.ModelSerializer):
         model = DietaryRestriction
         fields = ['id', 'restriction']
         read_only_fields = ['id']
+
+
+class DrinkLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DrinkLog
+        fields = ['id', 'drink_type', 'quantity', 'logged_at']
+        read_only_fields = ['id', 'logged_at']
