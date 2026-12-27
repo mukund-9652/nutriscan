@@ -54,6 +54,13 @@ class UserProfile(models.Model):
     weight_kg = models.FloatField(null=True, blank=True)
     activity_level = models.CharField(max_length=10, choices=ACTIVITY_CHOICES, default='moderate')
     goal = models.CharField(max_length=10, choices=GOAL_CHOICES, default='maintain')
+    smokes = models.BooleanField(default=False)
+    drinks_alcohol = models.BooleanField(default=False)
+    has_diabetes = models.BooleanField(default=False)
+    diabetes_type = models.CharField(max_length=10, blank=True, default='', choices=[('type1', 'Type 1'), ('type2', 'Type 2'), ('pre', 'Pre-diabetic')])
+    has_hypertension = models.BooleanField(default=False)
+    has_cholesterol = models.BooleanField(default=False)
+    meal_preference = models.TextField(blank=True, default='', help_text='Free-text meal preferences, e.g. "I prefer Indian food, no raw fish"')
 
     def __str__(self):
         return f"{self.user.username}'s profile"

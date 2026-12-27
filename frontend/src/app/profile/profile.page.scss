@@ -113,6 +113,35 @@
   font-weight: 700;
 }
 
+.toggle-list {
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.03);
+
+  .toggle-item {
+    --background: white;
+    --padding-start: 14px;
+    --inner-padding-end: 14px;
+    --min-height: 48px;
+
+    ion-icon[slot="start"] {
+      font-size: 20px;
+      margin-right: 12px;
+    }
+
+    ion-label {
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+  }
+
+  .sub-item {
+    margin: 0 12px 12px;
+    --border-radius: 10px;
+  }
+}
+
 .chip-grid {
   display: flex;
   flex-wrap: wrap;

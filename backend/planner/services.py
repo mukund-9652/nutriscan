@@ -15,6 +15,8 @@ def generate_meal_plan_with_ollama(user_profile, pantry_items, allergies, restri
     }.get(user_profile.get('goal', 'maintain'), 'maintain current weight')
 
     calorie_target = user_profile.get('daily_calorie_target', 2000)
+    health_list = ', '.join(user_profile.get('health_conditions', [])) or 'None'
+    meal_pref = user_profile.get('meal_preference', '') or 'None specified'
 
     prompt = f"""You are a nutrition expert. Create a 7-day meal plan as valid JSON.
 
@@ -23,12 +25,20 @@ User Profile:
 - Goal: {goal_text}
 - Allergies: {allergy_list}
 - Dietary restrictions: {restriction_list}
+- Health conditions: {health_list}
+- Meal preferences: {meal_pref}
 
 Available pantry items: {pantry_list}
 
 Rules:
 - NEVER include foods containing the user's allergens
 - Respect all dietary restrictions strictly
+- If diabetic: low glycemic index foods, limit sugar and refined carbs, balanced meals with fiber
+- If hypertension: low sodium, emphasize potassium-rich foods, limit processed foods
+- If high cholesterol: limit saturated fat, include omega-3 rich foods, high fiber
+- If smoker: include vitamin C rich foods, antioxidants, cruciferous vegetables
+- If drinks alcohol: include B-vitamin rich foods, liver-supporting foods
+- Respect meal preferences when possible
 - Prioritize using pantry items when possible
 - Each meal should have a name and estimated calories
 

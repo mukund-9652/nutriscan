@@ -32,7 +32,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
         fields = ['username', 'age', 'gender', 'height_cm', 'weight_kg',
-                  'activity_level', 'goal', 'bmi', 'bmi_category', 'daily_calorie_target']
+                  'activity_level', 'goal', 'bmi', 'bmi_category', 'daily_calorie_target',
+                  'smokes', 'drinks_alcohol', 'has_diabetes', 'diabetes_type',
+                  'has_hypertension', 'has_cholesterol', 'meal_preference']
 
 
 class AllergySerializer(serializers.ModelSerializer):

@@ -26,10 +26,24 @@ def generate_plan(request):
     allergies = list(request.user.allergies.values_list('allergen', flat=True))
     restrictions = list(request.user.restrictions.values_list('restriction', flat=True))
 
+    health_conditions = []
+    if profile.has_diabetes:
+        health_conditions.append(f"diabetes ({profile.diabetes_type or 'unspecified'})")
+    if profile.has_hypertension:
+        health_conditions.append('hypertension (high blood pressure)')
+    if profile.has_cholesterol:
+        health_conditions.append('high cholesterol')
+    if profile.smokes:
+        health_conditions.append('smoker (needs extra vitamin C and antioxidants)')
+    if profile.drinks_alcohol:
+        health_conditions.append('drinks alcohol (needs liver-supporting foods, B vitamins)')
+
     user_profile = {
         'goal': profile.goal,
         'daily_calorie_target': profile.daily_calorie_target or 2000,
         'activity_level': profile.activity_level,
+        'health_conditions': health_conditions,
+        'meal_preference': profile.meal_preference or '',
     }
 
     plan_data, error = generate_meal_plan_with_ollama(user_profile, pantry_items, allergies, restrictions)

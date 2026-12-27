@@ -66,6 +66,59 @@
     </ion-button>
   </div>
 
+  <!-- Health & Lifestyle -->
+  <div class="form-section">
+    <h3 class="section-heading">Health & Lifestyle</h3>
+    <div class="toggle-list">
+      <ion-item lines="none" class="toggle-item">
+        <ion-icon name="medical-outline" slot="start" color="danger"></ion-icon>
+        <ion-label>Diabetes</ion-label>
+        <ion-toggle [(ngModel)]="profile.has_diabetes" slot="end" color="danger"></ion-toggle>
+      </ion-item>
+      <ion-item *ngIf="profile.has_diabetes" fill="outline" class="form-item full sub-item">
+        <ion-select label="Diabetes Type" labelPlacement="floating" [(ngModel)]="profile.diabetes_type" interface="action-sheet">
+          <ion-select-option value="type1">Type 1</ion-select-option>
+          <ion-select-option value="type2">Type 2</ion-select-option>
+          <ion-select-option value="pre">Pre-diabetic</ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item lines="none" class="toggle-item">
+        <ion-icon name="heart-outline" slot="start" color="warning"></ion-icon>
+        <ion-label>High Blood Pressure</ion-label>
+        <ion-toggle [(ngModel)]="profile.has_hypertension" slot="end" color="warning"></ion-toggle>
+      </ion-item>
+      <ion-item lines="none" class="toggle-item">
+        <ion-icon name="pulse-outline" slot="start" color="tertiary"></ion-icon>
+        <ion-label>High Cholesterol</ion-label>
+        <ion-toggle [(ngModel)]="profile.has_cholesterol" slot="end" color="tertiary"></ion-toggle>
+      </ion-item>
+      <ion-item lines="none" class="toggle-item">
+        <ion-icon name="cloud-outline" slot="start" color="medium"></ion-icon>
+        <ion-label>Smoker</ion-label>
+        <ion-toggle [(ngModel)]="profile.smokes" slot="end" color="medium"></ion-toggle>
+      </ion-item>
+      <ion-item lines="none" class="toggle-item">
+        <ion-icon name="wine-outline" slot="start" color="secondary"></ion-icon>
+        <ion-label>Drinks Alcohol</ion-label>
+        <ion-toggle [(ngModel)]="profile.drinks_alcohol" slot="end" color="secondary"></ion-toggle>
+      </ion-item>
+    </div>
+  </div>
+
+  <!-- Meal Preferences -->
+  <div class="form-section">
+    <h3 class="section-heading">Meal Preferences</h3>
+    <ion-item fill="outline" class="form-item full">
+      <ion-textarea label="Your preferences" labelPlacement="floating" [(ngModel)]="profile.meal_preference"
+                    placeholder="e.g. I prefer Indian food, no raw fish, love smoothies..."
+                    rows="3" autoGrow="true"></ion-textarea>
+    </ion-item>
+    <ion-button expand="block" (click)="saveProfile()" shape="round" class="save-btn">
+      <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+      Save Profile
+    </ion-button>
+  </div>
+
   <!-- Allergies -->
   <div class="form-section">
     <h3 class="section-heading">Allergies</h3>
