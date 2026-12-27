@@ -40,6 +40,11 @@ export class PlannerPage implements OnInit {
     });
   }
 
+  getMealEmoji(type: string): string {
+    const map: Record<string, string> = { breakfast: '🌅', lunch: '☀️', dinner: '🌙', snacks: '🍿' };
+    return map[type] || '🍽️';
+  }
+
   toggleGrocery(id: number) {
     this.api.toggleGrocery(id).subscribe(() => {
       if (this.currentPlan) this.api.getGroceryList(this.currentPlan.id).subscribe(list => this.groceryList = list);

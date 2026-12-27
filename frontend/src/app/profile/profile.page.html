@@ -1,77 +1,100 @@
 <ion-header>
-  <ion-toolbar color="primary">
-    <ion-title>Health Profile</ion-title>
+  <ion-toolbar>
+    <ion-title>Profile</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="logout()">
-        <ion-icon name="log-out-outline"></ion-icon>
+      <ion-button (click)="logout()" color="light">
+        <ion-icon name="log-out-outline" style="font-size: 22px;"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
   <!-- BMI Card -->
-  <ion-card *ngIf="profile.bmi">
-    <ion-card-header>
-      <ion-card-title>BMI: {{ profile.bmi }}</ion-card-title>
-      <ion-card-subtitle>{{ profile.bmi_category }}</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      Daily calorie target: <strong>{{ profile.daily_calorie_target }} kcal</strong>
-    </ion-card-content>
-  </ion-card>
+  <div *ngIf="profile.bmi" class="bmi-hero">
+    <div class="bmi-card">
+      <div class="bmi-circle" [class.normal]="profile.bmi_category === 'Normal'"
+           [class.under]="profile.bmi_category === 'Underweight'"
+           [class.over]="profile.bmi_category === 'Overweight' || profile.bmi_category === 'Obese'">
+        <span class="bmi-value">{{ profile.bmi }}</span>
+        <span class="bmi-label">BMI</span>
+      </div>
+      <div class="bmi-info">
+        <span class="bmi-category">{{ profile.bmi_category }}</span>
+        <span class="calorie-target">
+          <ion-icon name="flame-outline"></ion-icon>
+          {{ profile.daily_calorie_target }} kcal/day
+        </span>
+      </div>
+    </div>
+  </div>
 
   <!-- Body Info -->
-  <ion-list-header><ion-label>Body Information</ion-label></ion-list-header>
-  <ion-item>
-    <ion-input label="Age" labelPlacement="floating" type="number" [(ngModel)]="profile.age"></ion-input>
-  </ion-item>
-  <ion-item>
-    <ion-select label="Gender" labelPlacement="floating" [(ngModel)]="profile.gender">
-      <ion-select-option value="male">Male</ion-select-option>
-      <ion-select-option value="female">Female</ion-select-option>
-      <ion-select-option value="other">Other</ion-select-option>
-    </ion-select>
-  </ion-item>
-  <ion-item>
-    <ion-input label="Height (cm)" labelPlacement="floating" type="number" [(ngModel)]="profile.height_cm"></ion-input>
-  </ion-item>
-  <ion-item>
-    <ion-input label="Weight (kg)" labelPlacement="floating" type="number" [(ngModel)]="profile.weight_kg"></ion-input>
-  </ion-item>
-  <ion-item>
-    <ion-select label="Activity Level" labelPlacement="floating" [(ngModel)]="profile.activity_level">
-      <ion-select-option *ngFor="let o of activityOptions" [value]="o.value">{{ o.label }}</ion-select-option>
-    </ion-select>
-  </ion-item>
-  <ion-item>
-    <ion-select label="Goal" labelPlacement="floating" [(ngModel)]="profile.goal">
-      <ion-select-option *ngFor="let o of goalOptions" [value]="o.value">{{ o.label }}</ion-select-option>
-    </ion-select>
-  </ion-item>
-  <ion-button expand="block" (click)="saveProfile()" class="ion-margin-top">Save Profile</ion-button>
+  <div class="form-section">
+    <h3 class="section-heading">Body Information</h3>
+    <div class="form-grid">
+      <ion-item fill="outline" class="form-item">
+        <ion-input label="Age" labelPlacement="floating" type="number" [(ngModel)]="profile.age"></ion-input>
+      </ion-item>
+      <ion-item fill="outline" class="form-item">
+        <ion-select label="Gender" labelPlacement="floating" [(ngModel)]="profile.gender" interface="action-sheet">
+          <ion-select-option value="male">Male</ion-select-option>
+          <ion-select-option value="female">Female</ion-select-option>
+          <ion-select-option value="other">Other</ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item fill="outline" class="form-item">
+        <ion-input label="Height (cm)" labelPlacement="floating" type="number" [(ngModel)]="profile.height_cm"></ion-input>
+      </ion-item>
+      <ion-item fill="outline" class="form-item">
+        <ion-input label="Weight (kg)" labelPlacement="floating" type="number" [(ngModel)]="profile.weight_kg"></ion-input>
+      </ion-item>
+    </div>
+    <ion-item fill="outline" class="form-item full">
+      <ion-select label="Activity Level" labelPlacement="floating" [(ngModel)]="profile.activity_level" interface="action-sheet">
+        <ion-select-option *ngFor="let o of activityOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+    <ion-item fill="outline" class="form-item full">
+      <ion-select label="Goal" labelPlacement="floating" [(ngModel)]="profile.goal" interface="action-sheet">
+        <ion-select-option *ngFor="let o of goalOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+    <ion-button expand="block" (click)="saveProfile()" shape="round" class="save-btn">
+      <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+      Save Profile
+    </ion-button>
+  </div>
 
   <!-- Allergies -->
-  <ion-list-header class="ion-margin-top"><ion-label>Allergies</ion-label></ion-list-header>
-  <ion-chip *ngFor="let a of allergies" (click)="removeAllergy(a.id)">
-    <ion-label>{{ a.allergen }}</ion-label>
-    <ion-icon name="close-circle"></ion-icon>
-  </ion-chip>
-  <ion-item>
-    <ion-select label="Add Allergy" labelPlacement="floating" [(ngModel)]="newAllergen" (ionChange)="addAllergy()">
-      <ion-select-option *ngFor="let o of allergenOptions" [value]="o">{{ o }}</ion-select-option>
-    </ion-select>
-  </ion-item>
+  <div class="form-section">
+    <h3 class="section-heading">Allergies</h3>
+    <div class="chip-grid">
+      <ion-chip *ngFor="let a of allergies" (click)="removeAllergy(a.id)" color="danger" outline="true">
+        <ion-icon name="close-circle"></ion-icon>
+        <ion-label>{{ a.allergen }}</ion-label>
+      </ion-chip>
+    </div>
+    <ion-item fill="outline" class="form-item full">
+      <ion-select label="Add Allergy" labelPlacement="floating" [(ngModel)]="newAllergen" (ionChange)="addAllergy()" interface="action-sheet">
+        <ion-select-option *ngFor="let o of allergenOptions" [value]="o">{{ o }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+  </div>
 
   <!-- Dietary Restrictions -->
-  <ion-list-header class="ion-margin-top"><ion-label>Dietary Restrictions</ion-label></ion-list-header>
-  <ion-chip *ngFor="let r of restrictions" (click)="removeRestriction(r.id)">
-    <ion-label>{{ r.restriction }}</ion-label>
-    <ion-icon name="close-circle"></ion-icon>
-  </ion-chip>
-  <ion-item>
-    <ion-select label="Add Restriction" labelPlacement="floating" [(ngModel)]="newRestriction" (ionChange)="addRestriction()">
-      <ion-select-option *ngFor="let o of restrictionOptions" [value]="o">{{ o }}</ion-select-option>
-    </ion-select>
-  </ion-item>
+  <div class="form-section">
+    <h3 class="section-heading">Dietary Restrictions</h3>
+    <div class="chip-grid">
+      <ion-chip *ngFor="let r of restrictions" (click)="removeRestriction(r.id)" color="secondary" outline="true">
+        <ion-icon name="close-circle"></ion-icon>
+        <ion-label>{{ r.restriction }}</ion-label>
+      </ion-chip>
+    </div>
+    <ion-item fill="outline" class="form-item full">
+      <ion-select label="Add Restriction" labelPlacement="floating" [(ngModel)]="newRestriction" (ionChange)="addRestriction()" interface="action-sheet">
+        <ion-select-option *ngFor="let o of restrictionOptions" [value]="o">{{ o }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+  </div>
 </ion-content>

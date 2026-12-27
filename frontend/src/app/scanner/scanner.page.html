@@ -1,57 +1,95 @@
 <ion-header>
-  <ion-toolbar color="primary">
-    <ion-title>Barcode Scanner</ion-title>
+  <ion-toolbar>
+    <ion-title>Scan & Discover</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
-  <ion-item>
-    <ion-input label="Barcode" labelPlacement="floating" [(ngModel)]="barcode"
-               placeholder="Enter or scan barcode" (keyup.enter)="scan()"></ion-input>
-    <ion-button slot="end" (click)="scan()" [disabled]="!barcode || loading">
-      <ion-icon name="search-outline"></ion-icon>
-    </ion-button>
-  </ion-item>
+<ion-content>
+  <div class="scan-input-wrapper">
+    <div class="scan-input-card">
+      <ion-icon name="barcode-outline" class="scan-icon"></ion-icon>
+      <ion-item fill="outline" class="barcode-input">
+        <ion-input label="Barcode" labelPlacement="floating" [(ngModel)]="barcode"
+                   placeholder="Enter or scan barcode" (keyup.enter)="scan()"></ion-input>
+      </ion-item>
+      <ion-button expand="block" (click)="scan()" [disabled]="!barcode || loading" shape="round" class="scan-btn">
+        <ion-icon name="search-outline" slot="start"></ion-icon>
+        Look Up Product
+      </ion-button>
+    </div>
+  </div>
 
-  <ion-spinner *ngIf="loading" class="ion-margin-top"></ion-spinner>
-  <ion-text color="danger" *ngIf="error"><p class="ion-padding">{{ error }}</p></ion-text>
+  <div *ngIf="loading" class="loading-state">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Looking up product...</p>
+  </div>
 
-  <ion-card *ngIf="product">
-    <img *ngIf="product.image_url" [src]="product.image_url" alt="Product image" style="max-height: 200px; object-fit: contain; width: 100%;">
+  <ion-text color="danger" *ngIf="error">
+    <div class="error-banner">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      {{ error }}
+    </div>
+  </ion-text>
+
+  <ion-card *ngIf="product" class="product-card">
+    <div class="product-image-wrap" *ngIf="product.image_url">
+      <img [src]="product.image_url" alt="Product image">
+    </div>
     <ion-card-header>
       <ion-card-title>{{ product.name }}</ion-card-title>
       <ion-card-subtitle>{{ product.brand }}</ion-card-subtitle>
     </ion-card-header>
     <ion-card-content>
-      <ion-badge [color]="product.verdict?.verdict === 'good' ? 'success' : 'danger'" class="ion-margin-bottom">
+      <div class="verdict-badge" [class.good]="product.verdict?.verdict === 'good'"
+           [class.bad]="product.verdict?.verdict !== 'good'">
+        <ion-icon [name]="product.verdict?.verdict === 'good' ? 'checkmark-circle' : 'close-circle'"></ion-icon>
         {{ product.verdict?.verdict === 'good' ? 'Good for you' : 'Not recommended' }}
-      </ion-badge>
-
-      <div *ngIf="product.verdict?.warnings?.length" class="ion-margin-top">
-        <ion-item *ngFor="let w of product.verdict.warnings" color="danger" lines="none">
-          <ion-icon name="warning-outline" slot="start"></ion-icon>
-          <ion-label class="ion-text-wrap">{{ w }}</ion-label>
-        </ion-item>
       </div>
 
-      <div *ngIf="product.verdict?.good_points?.length" class="ion-margin-top">
-        <ion-item *ngFor="let g of product.verdict.good_points" color="success" lines="none">
-          <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
-          <ion-label class="ion-text-wrap">{{ g }}</ion-label>
-        </ion-item>
+      <div *ngIf="product.verdict?.warnings?.length" class="verdict-list warnings">
+        <div *ngFor="let w of product.verdict.warnings" class="verdict-item">
+          <ion-icon name="warning" color="danger"></ion-icon>
+          <span>{{ w }}</span>
+        </div>
       </div>
 
-      <ion-list class="ion-margin-top">
-        <ion-list-header><ion-label>Nutrition per 100g</ion-label></ion-list-header>
-        <ion-item><ion-label>Calories</ion-label><ion-note slot="end">{{ product.calories }} kcal</ion-note></ion-item>
-        <ion-item><ion-label>Protein</ion-label><ion-note slot="end">{{ product.protein }}g</ion-note></ion-item>
-        <ion-item><ion-label>Carbs</ion-label><ion-note slot="end">{{ product.carbs }}g</ion-note></ion-item>
-        <ion-item><ion-label>Fat</ion-label><ion-note slot="end">{{ product.fat }}g</ion-note></ion-item>
-        <ion-item><ion-label>Sugar</ion-label><ion-note slot="end">{{ product.sugar }}g</ion-note></ion-item>
-        <ion-item><ion-label>Fiber</ion-label><ion-note slot="end">{{ product.fiber }}g</ion-note></ion-item>
-      </ion-list>
+      <div *ngIf="product.verdict?.good_points?.length" class="verdict-list good-points">
+        <div *ngFor="let g of product.verdict.good_points" class="verdict-item">
+          <ion-icon name="checkmark-circle" color="success"></ion-icon>
+          <span>{{ g }}</span>
+        </div>
+      </div>
 
-      <ion-button expand="block" (click)="addToPantry()" [disabled]="product._addedToPantry" class="ion-margin-top">
+      <div class="nutrition-grid">
+        <div class="nutrition-item">
+          <span class="nutrition-value">{{ product.calories }}</span>
+          <span class="nutrition-label">kcal</span>
+        </div>
+        <div class="nutrition-item">
+          <span class="nutrition-value">{{ product.protein }}g</span>
+          <span class="nutrition-label">Protein</span>
+        </div>
+        <div class="nutrition-item">
+          <span class="nutrition-value">{{ product.carbs }}g</span>
+          <span class="nutrition-label">Carbs</span>
+        </div>
+        <div class="nutrition-item">
+          <span class="nutrition-value">{{ product.fat }}g</span>
+          <span class="nutrition-label">Fat</span>
+        </div>
+        <div class="nutrition-item">
+          <span class="nutrition-value">{{ product.sugar }}g</span>
+          <span class="nutrition-label">Sugar</span>
+        </div>
+        <div class="nutrition-item">
+          <span class="nutrition-value">{{ product.fiber }}g</span>
+          <span class="nutrition-label">Fiber</span>
+        </div>
+      </div>
+
+      <ion-button expand="block" (click)="addToPantry()" [disabled]="product._addedToPantry"
+                   shape="round" [color]="product._addedToPantry ? 'medium' : 'primary'" class="add-pantry-btn">
+        <ion-icon [name]="product._addedToPantry ? 'checkmark-outline' : 'add-outline'" slot="start"></ion-icon>
         {{ product._addedToPantry ? 'Added to Pantry' : 'Add to Pantry' }}
       </ion-button>
     </ion-card-content>

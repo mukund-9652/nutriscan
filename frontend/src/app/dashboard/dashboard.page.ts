@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { ApiService } from '../services/api.service';
 
@@ -9,24 +9,26 @@ import { ApiService } from '../services/api.service';
   standalone: false,
 })
 export class DashboardPage implements OnInit {
+  Math = Math;
   today: any = { totals: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }, meals: [] };
   targets: any = { calories: 2000, protein: 150, carbs: 200, fat: 67, fiber: 30 };
   weekData: any[] = [];
 
-  constructor(private api: ApiService, private alertCtrl: AlertController) {}
+  constructor(private api: ApiService, private alertCtrl: AlertController, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() { this.load(); }
 
   ionViewWillEnter() { this.load(); }
 
   load() {
-    this.api.getTodaySummary().subscribe(d => this.today = d);
-    this.api.getDailyTargets().subscribe(t => this.targets = t);
-    this.api.getWeekSummary().subscribe(w => this.weekData = w);
+    this.api.getTodaySummary().subscribe(d => { this.today = d; this.cdr.detectChanges(); });
+    this.api.getDailyTargets().subscribe(t => { this.targets = t; this.cdr.detectChanges(); });
+    this.api.getWeekSummary().subscribe(w => { this.weekData = w; this.cdr.detectChanges(); });
   }
 
   pct(current: number, target: number): number {
-    return Math.min(Math.round((current / target) * 100), 100);
+    if (!target) return 0;
+    return Math.round((current / target) * 100);
   }
 
   async logMeal() {

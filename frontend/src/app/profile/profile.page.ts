@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 
@@ -23,14 +23,16 @@ export class ProfilePage implements OnInit {
     {value: 'moderate', label: 'Moderate'}, {value: 'active', label: 'Active'}, {value: 'extra', label: 'Extra Active'},
   ];
 
-  constructor(private api: ApiService, private router: Router) {}
+  constructor(private api: ApiService, private router: Router, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() { this.load(); }
 
+  ionViewWillEnter() { this.load(); }
+
   load() {
-    this.api.getProfile().subscribe(p => this.profile = p);
-    this.api.getAllergies().subscribe(a => this.allergies = a);
-    this.api.getRestrictions().subscribe(r => this.restrictions = r);
+    this.api.getProfile().subscribe(p => { this.profile = p; this.cdr.detectChanges(); });
+    this.api.getAllergies().subscribe(a => { this.allergies = a; this.cdr.detectChanges(); });
+    this.api.getRestrictions().subscribe(r => { this.restrictions = r; this.cdr.detectChanges(); });
   }
 
   saveProfile() {

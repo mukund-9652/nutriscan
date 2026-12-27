@@ -1,0 +1,121 @@
+.bmi-hero {
+  padding: 16px 16px 8px;
+}
+
+.bmi-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 6px 20px rgba(0, 0, 0, 0.04);
+
+  .bmi-circle {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    &.normal {
+      background: #f0fdf4;
+      border: 3px solid #16a34a;
+    }
+    &.under {
+      background: #eff6ff;
+      border: 3px solid #3b82f6;
+    }
+    &.over {
+      background: #fef2f2;
+      border: 3px solid #ef4444;
+    }
+
+    .bmi-value {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #18181b;
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .bmi-label {
+      font-size: 0.55rem;
+      font-weight: 700;
+      color: #a1a1aa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  }
+
+  .bmi-info {
+    .bmi-category {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #18181b;
+      letter-spacing: -0.3px;
+    }
+
+    .calorie-target {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: #a1a1aa;
+      font-weight: 500;
+      margin-top: 4px;
+
+      ion-icon {
+        font-size: 15px;
+        color: #f59e0b;
+      }
+    }
+  }
+}
+
+.form-section {
+  padding: 4px 16px 16px;
+
+  .section-heading {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #a1a1aa;
+    margin: 20px 0 10px;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.form-item {
+  --border-radius: 12px;
+  --highlight-color-focused: #16a34a;
+  --background: white;
+
+  &.full {
+    margin-top: 8px;
+  }
+}
+
+.save-btn {
+  margin-top: 20px;
+  --background: #16a34a;
+  --box-shadow: none;
+  font-weight: 700;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}

@@ -3,15 +3,26 @@ from django.contrib.auth.models import User
 
 
 CATEGORY_CHOICES = [
-    ('produce', 'Fruits & Vegetables'),
+    ('fruit', 'Fruits'),
+    ('vegetable', 'Vegetables'),
     ('dairy', 'Dairy'),
-    ('grain', 'Grains & Cereals'),
+    ('milk', 'Milk & Yogurt'),
     ('protein', 'Meat & Protein'),
+    ('poultry', 'Poultry'),
+    ('seafood', 'Seafood'),
+    ('eggs', 'Eggs'),
+    ('grain', 'Grains & Cereals'),
+    ('bread', 'Bread & Bakery'),
+    ('nuts', 'Nuts & Seeds'),
+    ('oil', 'Oils & Fats'),
+    ('spices', 'Spices & Herbs'),
+    ('condiments', 'Condiments & Sauces'),
+    ('snacks', 'Snacks'),
+    ('sweets', 'Sweets & Chocolate'),
+    ('beverages', 'Beverages'),
     ('frozen', 'Frozen'),
     ('canned', 'Canned Goods'),
-    ('snacks', 'Snacks'),
-    ('beverages', 'Beverages'),
-    ('condiments', 'Condiments & Sauces'),
+    ('produce', 'Other Produce'),
     ('other', 'Other'),
 ]
 

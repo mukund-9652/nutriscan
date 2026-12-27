@@ -35,7 +35,20 @@ def expiring_items(request):
     return Response(PantryItemSerializer(items, many=True).data)
 
 
+CATEGORY_EMOJIS = {
+    'fruit': '🍎', 'vegetable': '🥦', 'dairy': '🧀', 'milk': '🥛',
+    'protein': '🥩', 'poultry': '🍗', 'seafood': '🐟', 'eggs': '🥚',
+    'grain': '🌾', 'bread': '🍞', 'nuts': '🥜', 'oil': '🫒',
+    'spices': '🌶️', 'condiments': '🧂', 'snacks': '🍪', 'sweets': '🍫',
+    'beverages': '🥤', 'frozen': '🧊', 'canned': '🥫', 'produce': '🥬',
+    'other': '📦',
+}
+
+
 @api_view(['GET'])
 def pantry_categories(request):
     from .models import CATEGORY_CHOICES
-    return Response([{'value': v, 'label': l} for v, l in CATEGORY_CHOICES])
+    return Response([
+        {'value': v, 'label': l, 'emoji': CATEGORY_EMOJIS.get(v, '📦')}
+        for v, l in CATEGORY_CHOICES
+    ])
