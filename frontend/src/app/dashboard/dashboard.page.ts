@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { AlertController, ActionSheetController } from '@ionic/angular';
+import { AlertController, ActionSheetController } from '@ionic/angular/lazy';
 import { ApiService } from '../services/api.service';
 
 @Component({
@@ -68,7 +68,7 @@ export class DashboardPage implements OnInit {
   async showLogForm(foodName: string, est: any) {
     const alert = await this.alertCtrl.create({
       header: 'Log Food',
-      subHeader: est.source === 'ai' ? '✨ AI estimated' : est.source === 'local' ? '📋 Known food' : '',
+      subHeader: est.source === 'ai_estimate' ? '⚠️ AI estimate — verify values' : est.source === 'usda' ? '✅ USDA verified' : est.source === 'local' ? '📋 Known food' : '',
       inputs: [
         { name: 'food_name', placeholder: 'Food name', type: 'text', value: foodName },
         { name: 'calories', placeholder: 'Calories', type: 'number', value: est.calories || '' },

@@ -5,7 +5,7 @@ from .models import Product
 def lookup_openfoodfacts(barcode):
     url = f"https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
     try:
-        resp = requests.get(url, timeout=10)
+        resp = requests.get(url, headers={'User-Agent': 'NutriScan/1.0'}, timeout=10)
         if resp.status_code != 200:
             return None
         data = resp.json()

@@ -5,16 +5,39 @@
 </ion-header>
 
 <ion-content>
-  <div class="scan-input-wrapper">
+  <!-- Camera Scanner -->
+  <div class="scanner-section">
+    <div class="camera-wrapper" *ngIf="showCamera">
+      <div id="barcode-reader"></div>
+      <ion-button fill="clear" class="close-cam-btn" (click)="stopCamera()">
+        <ion-icon name="close-outline"></ion-icon>
+      </ion-button>
+    </div>
+
     <div class="scan-input-card">
-      <ion-icon name="barcode-outline" class="scan-icon"></ion-icon>
-      <ion-item fill="outline" class="barcode-input">
+      <ion-button *ngIf="!showCamera" expand="block" (click)="startCamera()" shape="round" class="scan-btn camera-btn">
+        <ion-icon name="camera-outline" slot="start"></ion-icon>
+        Scan with Camera
+      </ion-button>
+
+      <div class="divider-row">
+        <div class="divider-line"></div>
+        <span class="divider-text">or enter manually</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="barcode-input-wrap">
         <ion-input label="Barcode" labelPlacement="floating" [(ngModel)]="barcode"
-                   placeholder="Enter or scan barcode" (keyup.enter)="scan()"></ion-input>
-      </ion-item>
-      <ion-button expand="block" (click)="scan()" [disabled]="!barcode || loading" shape="round" class="scan-btn">
+                   placeholder="Enter barcode number" (keyup.enter)="scan()" class="barcode-input"></ion-input>
+      </div>
+      <ion-button expand="block" (click)="scan()" [disabled]="!barcode || loading" shape="round" class="scan-btn lookup-btn">
         <ion-icon name="search-outline" slot="start"></ion-icon>
         Look Up Product
+      </ion-button>
+
+      <ion-button *ngIf="!showCamera" expand="block" fill="clear" (click)="scanFromGallery()" class="gallery-btn">
+        <ion-icon name="images-outline" slot="start"></ion-icon>
+        Scan from Photo
       </ion-button>
     </div>
   </div>
@@ -88,10 +111,11 @@
       </div>
 
       <ion-button expand="block" (click)="addToPantry()" [disabled]="product._addedToPantry"
-                   shape="round" [color]="product._addedToPantry ? 'medium' : 'primary'" class="add-pantry-btn">
+                   shape="round" class="add-pantry-btn" [class.added]="product._addedToPantry">
         <ion-icon [name]="product._addedToPantry ? 'checkmark-outline' : 'add-outline'" slot="start"></ion-icon>
         {{ product._addedToPantry ? 'Added to Pantry' : 'Add to Pantry' }}
       </ion-button>
     </ion-card-content>
   </ion-card>
+  <div id="barcode-reader-hidden" style="display:none"></div>
 </ion-content>

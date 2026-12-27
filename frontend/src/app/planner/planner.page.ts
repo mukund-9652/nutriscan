@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ApiService } from '../services/api.service';
 
 @Component({
@@ -15,7 +15,7 @@ export class PlannerPage implements OnInit {
   error = '';
   showGrocery = false;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() { this.loadPlans(); }
 
@@ -27,16 +27,16 @@ export class PlannerPage implements OnInit {
   }
 
   loadPlan(id: number) {
-    this.api.getPlan(id).subscribe(plan => this.currentPlan = plan);
-    this.api.getGroceryList(id).subscribe(list => this.groceryList = list);
+    this.api.getPlan(id).subscribe(plan => { this.currentPlan = plan; this.cdr.detectChanges(); });
+    this.api.getGroceryList(id).subscribe(list => { this.groceryList = list; this.cdr.detectChanges(); });
   }
 
   generate() {
     this.generating = true;
     this.error = '';
     this.api.generatePlan().subscribe({
-      next: (plan) => { this.currentPlan = plan; this.generating = false; this.loadPlans(); },
-      error: (err) => { this.error = err.error?.error || 'Failed to generate plan. Is Ollama running?'; this.generating = false; },
+      next: (plan) => { this.currentPlan = plan; this.generating = false; this.cdr.detectChanges(); this.loadPlans(); },
+      error: (err) => { this.error = err.error?.error || 'Failed to generate plan. Is Ollama running?'; this.generating = false; this.cdr.detectChanges(); },
     });
   }
 
@@ -47,7 +47,7 @@ export class PlannerPage implements OnInit {
 
   toggleGrocery(id: number) {
     this.api.toggleGrocery(id).subscribe(() => {
-      if (this.currentPlan) this.api.getGroceryList(this.currentPlan.id).subscribe(list => this.groceryList = list);
+      if (this.currentPlan) this.api.getGroceryList(this.currentPlan.id).subscribe(list => { this.groceryList = list; this.cdr.detectChanges(); });
     });
   }
 }

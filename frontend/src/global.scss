@@ -8,35 +8,37 @@
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
-@import "@ionic/angular/css/palettes/dark.system.css";
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 * {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-// Clean toolbar — no gradient, just clean white with a colored accent title
 ion-toolbar {
-  --background: #ffffff;
-  --color: #18181b;
+  --background: rgba(12,26,18,0.85);
+  --color: #ffffff;
   --min-height: 52px;
   --border-width: 0;
+  backdrop-filter: blur(20px);
 
   ion-title {
     font-weight: 800;
     font-size: 1.3rem;
     letter-spacing: -0.5px;
-    color: #16a34a;
+    background: linear-gradient(135deg, #4ade80, #22d3ee);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 
   ion-button, ion-buttons ion-button {
-    --color: #3f3f46;
+    --color: rgba(255,255,255,0.6);
   }
-
-  .add-btn {
-    --color: #ffffff;
-    --background: #16a34a;
+  ion-button.add-btn.button {
+    --background: #4ade80;
+    --color: #022c22;
+    --box-shadow: none;
     --border-radius: 50%;
     width: 34px;
     height: 34px;
@@ -47,18 +49,18 @@ ion-toolbar {
   }
 }
 
-// Modern bottom tab bar — floating pill style
 ion-tab-bar {
-  --background: #ffffff;
+  --background: rgba(0,0,0,0.6);
   --border: none;
   padding: 8px 16px 12px;
   height: 68px;
-  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.05);
-  border-radius: 20px 20px 0 0;
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.05);
 
   ion-tab-button {
-    --color: #a1a1aa;
-    --color-selected: #16a34a;
+    --background: transparent;
+    --color: rgba(255,255,255,0.3);
+    --color-selected: #4ade80;
     font-size: 0.6rem;
     font-weight: 600;
     letter-spacing: 0.3px;
@@ -69,40 +71,25 @@ ion-tab-bar {
     }
 
     &[aria-selected="true"] {
-      --color-selected: #16a34a;
+      --color-selected: #4ade80;
     }
   }
 }
 
-// Cards — clean with real depth
 ion-card {
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.04);
+  border-radius: 20px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: none;
   margin: 10px 16px;
   overflow: hidden;
-  border: none;
+  color: #ffffff;
 
-  ion-card-header {
-    padding: 16px 18px 8px;
-  }
-
-  ion-card-title {
-    font-weight: 700;
-    font-size: 1rem;
-    color: #18181b;
-  }
-
-  ion-card-subtitle {
-    font-weight: 500;
-    text-transform: none;
-    letter-spacing: 0;
-    color: #a1a1aa;
-    font-size: 0.8rem;
-  }
-
-  ion-card-content {
-    padding: 8px 18px 18px;
-  }
+  ion-card-header { padding: 16px 18px 8px; }
+  ion-card-title { font-weight: 700; font-size: 1rem; color: #ffffff; }
+  ion-card-subtitle { font-weight: 500; text-transform: none; letter-spacing: 0; color: rgba(255,255,255,0.5); font-size: 0.8rem; }
+  ion-card-content { padding: 8px 18px 18px; }
 }
 
 ion-item {
@@ -111,6 +98,9 @@ ion-item {
   --inner-padding-end: 14px;
   --min-height: 52px;
   font-size: 0.95rem;
+  --background: rgba(255,255,255,0.04);
+  --color: #ffffff;
+  --border-color: rgba(255,255,255,0.06);
 }
 
 ion-badge {
@@ -124,14 +114,20 @@ ion-chip {
   border-radius: 10px;
   font-weight: 600;
   font-size: 0.8rem;
-  --background: #f0fdf4;
-  --color: #16a34a;
+  --background: rgba(74,222,128,0.12);
+  --color: #4ade80;
   margin: 3px;
   height: 32px;
 }
 
+:where(ion-button.button-solid) {
+  --background: linear-gradient(135deg, #34d399, #22d3ee);
+  --color: #0c1a12;
+  --box-shadow: 0 4px 15px rgba(52,211,153,0.2);
+}
+
 ion-button {
-  --border-radius: 12px;
+  --border-radius: 14px;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -145,18 +141,18 @@ ion-list-header {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  color: #a1a1aa;
+  color: rgba(255,255,255,0.4);
   margin-top: 8px;
 }
 
 ion-progress-bar {
   border-radius: 100px;
   height: 6px;
-  --buffer-background: #f4f4f5;
+  --buffer-background: rgba(255,255,255,0.08);
 }
 
 ion-spinner {
-  --color: #16a34a;
+  --color: #4ade80;
   width: 36px;
   height: 36px;
   display: block;
@@ -165,48 +161,40 @@ ion-spinner {
 
 ion-content {
   --padding-top: 4px;
+  --background: #0c1a12;
 }
 
-@media (prefers-color-scheme: dark) {
-  ion-toolbar {
-    --background: #18181b;
-    ion-title { color: #4ade80; }
-  }
+ion-select {
+  --placeholder-color: rgba(255,255,255,0.3);
+}
 
-  ion-tab-bar {
-    --background: #18181b;
-    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.3);
-  }
+ion-input, ion-textarea {
+  --placeholder-color: rgba(255,255,255,0.3);
+  --color: #ffffff;
+}
 
-  ion-chip {
-    --background: #052e16;
-    --color: #4ade80;
-  }
+ion-toggle {
+  --background: rgba(255,255,255,0.1);
+  --background-checked: #4ade80;
+  --handle-background: #ffffff;
+  --handle-background-checked: #022c22;
+}
+
+.glass-card {
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 20px;
 }
 
 .empty-state {
   text-align: center;
   padding: 72px 32px;
 
-  .empty-icon {
-    font-size: 56px;
-    margin-bottom: 20px;
-  }
-
-  h2 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #3f3f46;
-    margin-bottom: 8px;
-  }
-
-  p {
-    color: #a1a1aa;
-    font-size: 0.85rem;
-    line-height: 1.6;
-    max-width: 240px;
-    margin: 0 auto 24px;
-  }
+  .empty-icon { font-size: 56px; margin-bottom: 20px; }
+  h2 { font-size: 1.1rem; font-weight: 700; color: rgba(255,255,255,0.8); margin-bottom: 8px; }
+  p { color: rgba(255,255,255,0.4); font-size: 0.85rem; line-height: 1.6; max-width: 240px; margin: 0 auto 24px; }
 }
 
 .section-label {
@@ -214,6 +202,6 @@ ion-content {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1.5px;
-  color: #a1a1aa;
+  color: rgba(255,255,255,0.4);
   padding: 16px 18px 6px;
 }

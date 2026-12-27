@@ -15,9 +15,15 @@
     <div class="hero-top">
       <div class="calorie-ring">
         <svg viewBox="0 0 120 120" width="108" height="108">
-          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"/>
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4ade80"/>
+              <stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
           <circle cx="60" cy="60" r="52" fill="none"
-                  stroke="#4ade80"
+                  stroke="url(#ringGrad)"
                   stroke-width="8" stroke-linecap="round"
                   [attr.stroke-dasharray]="326.7"
                   [attr.stroke-dashoffset]="326.7 - (326.7 * Math.min(pct(today.totals.calories, targets.calories), 100) / 100)"
@@ -74,12 +80,16 @@
       <div class="recovery-badge" *ngIf="recovery.ai_powered">
         <ion-icon name="sparkles-outline"></ion-icon> AI-personalized tips
       </div>
+      <div class="disclaimer">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        Not medical advice. Consult a healthcare professional for health concerns.
+      </div>
     </div>
   </div>
 
   <!-- Log a Drink -->
   <div class="section" *ngIf="profile?.drinks_alcohol">
-    <ion-button expand="block" fill="outline" shape="round" color="secondary" (click)="logDrink()">
+    <ion-button expand="block" shape="round" class="drink-btn" (click)="logDrink()">
       <ion-icon name="wine-outline" slot="start"></ion-icon>
       Log a Drink
     </ion-button>

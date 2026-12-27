@@ -29,7 +29,8 @@
     <div class="empty-icon">🍽️</div>
     <h2>No meal plans yet</h2>
     <p>Generate a personalized 7-day meal plan powered by AI</p>
-    <ion-button (click)="generate()" shape="round" class="gen-btn">
+    <p class="disclaimer-text">AI-generated plans are suggestions only, not medical or dietary advice.</p>
+    <ion-button expand="block" (click)="generate()" shape="round" class="gen-btn">
       <ion-icon name="sparkles-outline" slot="start"></ion-icon>
       Generate Meal Plan
     </ion-button>
@@ -80,5 +81,11 @@
         <ion-badge slot="end" class="cat-badge">{{ item.category }}</ion-badge>
       </ion-item>
     </ion-list>
+
+    <div class="plan-disclaimer">
+      <ion-icon name="information-circle-outline"></ion-icon>
+      This meal plan is AI-generated and not a substitute for professional dietary or medical advice.
+      Consult a healthcare professional before making significant dietary changes.
+    </div>
   </div>
 </ion-content>

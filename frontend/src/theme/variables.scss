@@ -1,17 +1,19 @@
-:root {
-  --ion-color-primary: #16a34a;
-  --ion-color-primary-rgb: 22,163,74;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255,255,255;
-  --ion-color-primary-shade: #138f41;
-  --ion-color-primary-tint: #2dac5c;
+@use 'sass:color';
 
-  --ion-color-secondary: #6366f1;
-  --ion-color-secondary-rgb: 99,102,241;
-  --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-contrast-rgb: 255,255,255;
-  --ion-color-secondary-shade: #575ad4;
-  --ion-color-secondary-tint: #7375f2;
+:root {
+  --ion-color-primary: #4ade80;
+  --ion-color-primary-rgb: 74,222,128;
+  --ion-color-primary-contrast: #022c22;
+  --ion-color-primary-contrast-rgb: 2,44,34;
+  --ion-color-primary-shade: #41c471;
+  --ion-color-primary-tint: #5ce18d;
+
+  --ion-color-secondary: #22d3ee;
+  --ion-color-secondary-rgb: 34,211,238;
+  --ion-color-secondary-contrast: #022c22;
+  --ion-color-secondary-contrast-rgb: 2,44,34;
+  --ion-color-secondary-shade: #1ebad2;
+  --ion-color-secondary-tint: #38d7f0;
 
   --ion-color-tertiary: #f59e0b;
   --ion-color-tertiary-rgb: 245,158,11;
@@ -20,19 +22,19 @@
   --ion-color-tertiary-shade: #d88b0a;
   --ion-color-tertiary-tint: #f6a823;
 
-  --ion-color-success: #22c55e;
-  --ion-color-success-rgb: 34,197,94;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255,255,255;
-  --ion-color-success-shade: #1ead53;
-  --ion-color-success-tint: #38cb6e;
+  --ion-color-success: #4ade80;
+  --ion-color-success-rgb: 74,222,128;
+  --ion-color-success-contrast: #022c22;
+  --ion-color-success-contrast-rgb: 2,44,34;
+  --ion-color-success-shade: #41c471;
+  --ion-color-success-tint: #5ce18d;
 
-  --ion-color-warning: #f59e0b;
-  --ion-color-warning-rgb: 245,158,11;
+  --ion-color-warning: #fbbf24;
+  --ion-color-warning-rgb: 251,191,36;
   --ion-color-warning-contrast: #000000;
   --ion-color-warning-contrast-rgb: 0,0,0;
-  --ion-color-warning-shade: #d88b0a;
-  --ion-color-warning-tint: #f6a823;
+  --ion-color-warning-shade: #dda820;
+  --ion-color-warning-tint: #fbc53a;
 
   --ion-color-danger: #ef4444;
   --ion-color-danger-rgb: 239,68,68;
@@ -41,34 +43,43 @@
   --ion-color-danger-shade: #d23c3c;
   --ion-color-danger-tint: #f15757;
 
-  --ion-color-medium: #94a3b8;
-  --ion-color-medium-rgb: 148,163,184;
-  --ion-color-medium-contrast: #000000;
-  --ion-color-medium-contrast-rgb: 0,0,0;
-  --ion-color-medium-shade: #828fa2;
-  --ion-color-medium-tint: #9facbf;
+  --ion-color-medium: #64748b;
+  --ion-color-medium-rgb: 100,116,139;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255,255,255;
+  --ion-color-medium-shade: #58667a;
+  --ion-color-medium-tint: #748297;
 
-  --ion-color-light: #f1f5f9;
-  --ion-color-light-rgb: 241,245,249;
-  --ion-color-light-contrast: #0f172a;
-  --ion-color-light-contrast-rgb: 15,23,42;
-  --ion-color-light-shade: #d4d8db;
-  --ion-color-light-tint: #f2f6fa;
+  --ion-color-light: #1e293b;
+  --ion-color-light-rgb: 30,41,59;
+  --ion-color-light-contrast: #ffffff;
+  --ion-color-light-contrast-rgb: 255,255,255;
+  --ion-color-light-shade: #1a2434;
+  --ion-color-light-tint: #35404f;
 
-  --ion-background-color: #f0fdf4;
-  --ion-toolbar-background: #ffffff;
-  --ion-item-background: #ffffff;
-  --ion-card-background: #ffffff;
+  --ion-background-color: #0c1a12;
+  --ion-toolbar-background: rgba(12,26,18,0.85);
+  --ion-item-background: rgba(255,255,255,0.04);
+  --ion-card-background: rgba(255,255,255,0.06);
+  --ion-text-color: #ffffff;
+  --ion-text-color-rgb: 255,255,255;
 
-  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ion-font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --glass-bg: rgba(255,255,255,0.06);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-blur: blur(20px);
+  --text-muted: rgba(255,255,255,0.4);
+  --text-secondary: rgba(255,255,255,0.6);
+  --accent: #4ade80;
+  --accent-cyan: #22d3ee;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ion-background-color: #0f172a;
-    --ion-toolbar-background: #1e293b;
-    --ion-item-background: #1e293b;
-    --ion-card-background: #1e293b;
-    --ion-text-color: #e2e8f0;
+// Ionic derives overlay and secondary text colours from these; unset, they fall back to light-theme greys
+:root {
+  @for $i from 1 through 19 {
+    $step: $i * 50;
+    --ion-background-color-step-#{$step}: #{color.mix(#ffffff, #0c1a12, $i * 5%)};
+    --ion-text-color-step-#{$step}: #{color.mix(#0c1a12, #ffffff, $i * 5%)};
   }
 }

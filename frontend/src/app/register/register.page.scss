@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: center;
   padding: 32px 24px;
-  background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 40%);
+  background: radial-gradient(circle at 50% 0%, rgba(52,211,153,0.14), transparent 60%);
 }
 
 .auth-hero {
@@ -13,36 +13,28 @@
   margin-bottom: 40px;
 
   .logo-circle {
-    width: 80px;
-    height: 80px;
-    border-radius: 24px;
-    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #34d399, #22d3ee);
+    box-shadow: 0 8px 24px rgba(52,211,153,0.25);
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 0 auto 20px;
-    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
 
-    ion-icon {
-      font-size: 36px;
-      color: white;
-    }
+    ion-icon { font-size: 34px; color: #0c1a12; }
   }
 
   h1 {
-    font-size: 2rem;
+    font-size: 1.8rem;
     font-weight: 800;
-    color: #0f172a;
-    margin: 0 0 4px;
+    color: #ffffff;
+    margin: 0 0 6px;
     letter-spacing: -0.5px;
   }
 
-  .tagline {
-    color: #64748b;
-    font-size: 0.95rem;
-    font-weight: 500;
-    margin: 0;
-  }
+  .tagline { color: rgba(255,255,255,0.5); font-size: 0.9rem; margin: 0; }
 }
 
 .auth-form {
@@ -51,37 +43,30 @@
 
   .form-item {
     --border-radius: 14px;
-    --highlight-color-focused: #6366f1;
+    --highlight-color-focused: #4ade80;
+    --background: rgba(255,255,255,0.06);
     margin-bottom: 12px;
-    --background: white;
 
-    ion-icon[slot="start"] {
-      margin-right: 8px;
-      font-size: 20px;
-    }
+    ion-icon[slot="start"] { margin-right: 8px; font-size: 20px; color: rgba(255,255,255,0.4); }
   }
 
   .error-msg {
-    color: #ef4444;
-    font-size: 0.85rem;
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 16px;
-    background: #fef2f2;
-    border-radius: 10px;
+    padding: 10px 14px;
     margin: 4px 0 12px;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 12px;
+    color: #f87171;
+    font-size: 0.85rem;
 
-    ion-icon {
-      font-size: 18px;
-      flex-shrink: 0;
-    }
+    ion-icon { font-size: 18px; flex-shrink: 0; }
   }
 
   .auth-btn {
     margin-top: 20px;
-    --background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-    --box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
     --padding-top: 16px;
     --padding-bottom: 16px;
     font-weight: 700;
@@ -91,21 +76,11 @@
   .auth-divider {
     display: flex;
     align-items: center;
-    margin: 20px 0;
+    margin: 24px 0;
 
     &::before,
-    &::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: #e2e8f0;
-    }
+    &::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.08); }
 
-    span {
-      padding: 0 16px;
-      color: #94a3b8;
-      font-size: 0.85rem;
-      font-weight: 500;
-    }
+    span { padding: 0 16px; color: rgba(255,255,255,0.4); font-size: 0.8rem; }
   }
 }

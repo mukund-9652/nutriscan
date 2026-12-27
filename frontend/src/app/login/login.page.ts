@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 
@@ -13,7 +13,7 @@ export class LoginPage {
   password = '';
   error = '';
 
-  constructor(private api: ApiService, private router: Router) {}
+  constructor(private api: ApiService, private router: Router, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() { this.api.fetchCsrf().subscribe(); }
 
@@ -21,7 +21,7 @@ export class LoginPage {
     this.error = '';
     this.api.login({ username: this.username, password: this.password }).subscribe({
       next: () => this.router.navigate(['/tabs']),
-      error: () => this.error = 'Invalid username or password',
+      error: () => { this.error = 'Invalid username or password'; this.cdr.detectChanges(); },
     });
   }
 }

@@ -1,146 +1,149 @@
-.scan-input-wrapper {
-  padding: 16px;
+.scanner-section { padding: 16px; }
+
+.camera-wrapper {
+  position: relative;
+  border-radius: 16px; overflow: hidden;
+  margin-bottom: 16px;
+  background: #000;
+
+  #barcode-reader {
+    width: 100%;
+    video { border-radius: 16px; }
+  }
+}
+
+.close-cam-btn {
+  position: absolute; top: 8px; right: 8px; z-index: 10;
+  --color: #fff;
+  --background: rgba(0,0,0,0.5);
+  --border-radius: 50%;
+  --padding-start: 8px; --padding-end: 8px;
+  font-size: 24px;
 }
 
 .scan-input-card {
-  background: white;
-  border-radius: 20px;
-  padding: 24px 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
-  text-align: center;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px; padding: 20px;
+  backdrop-filter: blur(20px);
+}
 
-  .scan-icon {
-    font-size: 48px;
-    color: #10b981;
-    margin-bottom: 12px;
-  }
+.divider-row {
+  display: flex; align-items: center; gap: 12px;
+  margin: 16px 0;
 
-  .barcode-input {
-    --border-radius: 14px;
-    --highlight-color-focused: #10b981;
-    margin-bottom: 16px;
-  }
+  .divider-line { flex: 1; height: 1px; background: rgba(255,255,255,0.08); }
+  .divider-text { font-size: 0.75rem; color: rgba(255,255,255,0.3); }
+}
 
-  .scan-btn {
-    --background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    --box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
-    font-weight: 700;
+.scan-btn {
+  --border-radius: 100px; font-weight: 600;
+  margin-top: 12px;
+}
+
+.camera-btn {
+  margin-top: 0;
+  font-size: 1rem;
+  --padding-top: 16px; --padding-bottom: 16px;
+}
+
+.lookup-btn {
+  --background: rgba(255,255,255,0.08);
+  --color: rgba(255,255,255,0.7);
+  --box-shadow: none;
+}
+
+.gallery-btn {
+  font-size: 0.85rem; margin-top: 4px;
+  --color: rgba(255,255,255,0.5);
+}
+.barcode-input-wrap {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 4px 14px;
+  margin-bottom: 4px;
+
+  &:focus-within {
+    border-color: #34d399;
   }
+}
+
+.barcode-input {
+  --background: transparent;
+  --color: #fff;
+  --placeholder-color: rgba(255,255,255,0.3);
+  --highlight-color-focused: transparent;
+  font-size: 0.95rem;
 }
 
 .loading-state {
-  text-align: center;
-  padding: 40px 20px;
-
-  p {
-    color: #64748b;
-    font-weight: 500;
-    margin-top: 12px;
-  }
+  text-align: center; padding: 40px 0;
+  color: rgba(255,255,255,0.5);
+  ion-spinner { --color: #34d399; transform: scale(1.2); margin-bottom: 12px; }
 }
 
 .error-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
-  margin: 0 16px;
-  background: #fef2f2;
-  border-radius: 12px;
-  color: #ef4444;
-  font-weight: 500;
-  font-size: 0.9rem;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; margin: 0 16px;
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.2);
+  border-radius: 12px; font-size: 0.85rem;
+  color: #f87171;
 }
 
 .product-card {
-  .product-image-wrap {
-    display: flex;
-    justify-content: center;
-    padding: 16px;
-    background: #f8fafc;
+  margin: 16px; border-radius: 20px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(20px);
+  box-shadow: none;
+}
 
-    img {
-      max-height: 180px;
-      object-fit: contain;
-      border-radius: 12px;
-    }
-  }
+.product-image-wrap {
+  padding: 16px 16px 0;
+  img { width: 100%; border-radius: 12px; max-height: 200px; object-fit: contain; background: #fff; }
+}
+
+ion-card-header {
+  ion-card-title { color: #fff; font-size: 1.1rem; font-weight: 600; }
+  ion-card-subtitle { color: rgba(255,255,255,0.4); font-size: 0.8rem; }
 }
 
 .verdict-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border-radius: 50px;
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin-bottom: 16px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: 100px; font-size: 0.8rem; font-weight: 600;
 
-  &.good {
-    background: #ecfdf5;
-    color: #059669;
-  }
-
-  &.bad {
-    background: #fef2f2;
-    color: #dc2626;
-  }
-
-  ion-icon { font-size: 20px; }
+  &.good { background: rgba(52,211,153,0.15); color: #34d399; }
+  &.bad { background: rgba(239,68,68,0.15); color: #f87171; }
 }
 
 .verdict-list {
-  margin-bottom: 16px;
-
+  margin-top: 12px;
   .verdict-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 8px 0;
-    font-size: 0.9rem;
-    color: #334155;
-
-    ion-icon {
-      font-size: 20px;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 6px 0; font-size: 0.85rem; color: rgba(255,255,255,0.7);
+    ion-icon { font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
   }
 }
 
 .nutrition-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 20px 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  margin-top: 16px;
 
   .nutrition-item {
-    text-align: center;
-    padding: 14px 8px;
-    background: #f8fafc;
-    border-radius: 14px;
-
-    .nutrition-value {
-      display: block;
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .nutrition-label {
-      display: block;
-      font-size: 0.75rem;
-      color: #64748b;
-      font-weight: 500;
-      margin-top: 2px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
+    text-align: center; padding: 12px 4px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
   }
+  .nutrition-value { display: block; font-size: 1.1rem; font-weight: 600; color: #fff; }
+  .nutrition-label { font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.5px; }
 }
 
 .add-pantry-btn {
-  margin-top: 8px;
-  font-weight: 700;
+  margin-top: 16px;
+  --border-radius: 100px;
+  font-weight: 600;
 }
+

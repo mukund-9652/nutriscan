@@ -1,9 +1,10 @@
 import json
 import requests
 from django.conf import settings
+from nutriscan.ai_service import call_cloudflare_ai_json
 
 
-def generate_meal_plan_with_ollama(user_profile, pantry_items, allergies, restrictions):
+def _build_meal_plan_prompt(user_profile, pantry_items, allergies, restrictions):
     pantry_list = ', '.join(pantry_items) if pantry_items else 'No items in pantry'
     allergy_list = ', '.join(allergies) if allergies else 'None'
     restriction_list = ', '.join(restrictions) if restrictions else 'None'
@@ -18,7 +19,7 @@ def generate_meal_plan_with_ollama(user_profile, pantry_items, allergies, restri
     health_list = ', '.join(user_profile.get('health_conditions', [])) or 'None'
     meal_pref = user_profile.get('meal_preference', '') or 'None specified'
 
-    prompt = f"""You are a nutrition expert. Create a 7-day meal plan as valid JSON.
+    return f"""You are a nutrition expert. Create a 7-day meal plan as valid JSON.
 
 User Profile:
 - Daily calorie target: {calorie_target} kcal
@@ -58,6 +59,17 @@ Return ONLY valid JSON in this exact format, no other text:
   ]
 }}"""
 
+
+def generate_meal_plan_with_ollama(user_profile, pantry_items, allergies, restrictions):
+    prompt = _build_meal_plan_prompt(user_profile, pantry_items, allergies, restrictions)
+
+    if settings.AI_PROVIDER == 'cloudflare' and settings.CLOUDFLARE_API_TOKEN:
+        plan_data = call_cloudflare_ai_json(prompt, max_tokens=4096)
+        if plan_data and 'days' in plan_data:
+            return plan_data, None
+        return None, "AI returned invalid meal plan. Please try again."
+
+    # Ollama fallback for local dev
     try:
         resp = requests.post(
             f"{settings.OLLAMA_URL}/api/generate",
@@ -76,6 +88,6 @@ Return ONLY valid JSON in this exact format, no other text:
         plan_data = json.loads(response_text)
         return plan_data, None
     except requests.RequestException as e:
-        return None, f"Could not connect to Ollama: {e}"
+        return None, f"Could not connect to AI service: {e}"
     except json.JSONDecodeError:
-        return None, "Ollama returned invalid JSON"
+        return None, "AI returned invalid JSON. Please try again."
