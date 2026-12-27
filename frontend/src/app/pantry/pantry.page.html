@@ -1,9 +1,9 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-title>Smart Pantry</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="addItem()">
-        <ion-icon name="add-circle" style="font-size: 28px;"></ion-icon>
+      <ion-button (click)="addItem()" class="add-btn">
+        <ion-icon name="add" style="font-size: 20px;"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -26,19 +26,27 @@
   </ion-card>
 
   <div *ngIf="items.length; else empty">
-    <p class="section-label">{{ items.length }} ITEMS</p>
-    <div class="pantry-card">
-      <div *ngFor="let item of items; let last = last"
-           class="pantry-row" [class.no-border]="last"
-           (click)="editItem(item)">
-        <div class="item-emoji">
-          {{ getCategoryEmoji(item.category) }}
+    <div class="pantry-summary">
+      <span class="summary-count">{{ items.length }}</span>
+      <span class="summary-label">items in pantry</span>
+    </div>
+
+    <div *ngFor="let group of groupedItems" class="category-group">
+      <div class="category-header">
+        <span class="cat-emoji">{{ group.emoji }}</span>
+        <span class="cat-label">{{ group.label }}</span>
+        <span class="cat-count">{{ group.items.length }}</span>
+      </div>
+      <div class="category-card">
+        <div *ngFor="let item of group.items; let last = last"
+             class="pantry-row" [class.no-border]="last"
+             (click)="editItem(item)">
+          <div class="item-info">
+            <span class="item-name">{{ item.name || item.custom_name }}</span>
+            <span class="item-meta">{{ item.quantity }} {{ item.unit }}</span>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="row-arrow"></ion-icon>
         </div>
-        <div class="item-info">
-          <span class="item-name">{{ item.name || item.custom_name }}</span>
-          <span class="item-meta">{{ item.quantity }} {{ item.unit }} · {{ categoryMap[item.category]?.label || item.category }}</span>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="row-arrow"></ion-icon>
       </div>
     </div>
   </div>

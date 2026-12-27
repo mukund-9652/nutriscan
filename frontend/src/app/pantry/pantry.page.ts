@@ -13,6 +13,7 @@ export class PantryPage implements OnInit {
   expiring: any[] = [];
   categories: any[] = [];
   categoryMap: Record<string, { label: string; emoji: string }> = {};
+  groupedItems: { category: string; label: string; emoji: string; items: any[] }[] = [];
 
   constructor(
     private api: ApiService,
@@ -26,14 +27,30 @@ export class PantryPage implements OnInit {
   ionViewWillEnter() { this.load(); }
 
   load() {
-    this.api.getPantry().subscribe(items => { this.items = items; this.cdr.detectChanges(); });
+    this.api.getPantry().subscribe(items => { this.items = items; this.buildGroups(); this.cdr.detectChanges(); });
     this.api.getExpiringItems().subscribe(items => { this.expiring = items; this.cdr.detectChanges(); });
     this.api.getCategories().subscribe(cats => {
       this.categories = cats;
       this.categoryMap = {};
       cats.forEach((c: any) => this.categoryMap[c.value] = { label: c.label, emoji: c.emoji || '📦' });
+      this.buildGroups();
       this.cdr.detectChanges();
     });
+  }
+
+  buildGroups() {
+    const map = new Map<string, any[]>();
+    this.items.forEach(item => {
+      const cat = item.category || 'other';
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat)!.push(item);
+    });
+    this.groupedItems = Array.from(map.entries()).map(([cat, items]) => ({
+      category: cat,
+      label: this.categoryMap[cat]?.label || cat,
+      emoji: this.getCategoryEmoji(cat),
+      items,
+    }));
   }
 
   async addItem() {

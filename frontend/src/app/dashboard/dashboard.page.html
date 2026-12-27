@@ -1,78 +1,82 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-title>Dashboard</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="logMeal()">
-        <ion-icon name="add-circle" style="font-size: 28px;"></ion-icon>
+      <ion-button (click)="logMeal()" class="add-btn">
+        <ion-icon name="add" style="font-size: 20px;"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <!-- Summary Card: Ring + Macros together -->
-  <div class="summary-card">
-    <div class="calorie-ring">
-      <svg viewBox="0 0 120 120" width="130" height="130">
-        <circle cx="60" cy="60" r="52" fill="none" stroke="#f4f4f5" stroke-width="8"/>
-        <circle cx="60" cy="60" r="52" fill="none"
-                [attr.stroke]="pct(today.totals.calories, targets.calories) > 100 ? '#ef4444' : '#16a34a'"
-                stroke-width="8" stroke-linecap="round"
-                [attr.stroke-dasharray]="326.7"
-                [attr.stroke-dashoffset]="326.7 - (326.7 * Math.min(pct(today.totals.calories, targets.calories), 100) / 100)"
-                transform="rotate(-90 60 60)"/>
-      </svg>
-      <div class="calorie-center">
-        <span class="cal-value">{{ today.totals.calories }}</span>
-        <span class="cal-unit">/ {{ targets.calories }}</span>
+  <!-- Hero Card — dark gradient with ring + macros -->
+  <div class="hero-card">
+    <div class="hero-top">
+      <div class="calorie-ring">
+        <svg viewBox="0 0 120 120" width="108" height="108">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"/>
+          <circle cx="60" cy="60" r="52" fill="none"
+                  stroke="#4ade80"
+                  stroke-width="8" stroke-linecap="round"
+                  [attr.stroke-dasharray]="326.7"
+                  [attr.stroke-dashoffset]="326.7 - (326.7 * Math.min(pct(today.totals.calories, targets.calories), 100) / 100)"
+                  transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="calorie-center">
+          <span class="cal-value">{{ today.totals.calories }}</span>
+          <span class="cal-label">kcal</span>
+        </div>
+      </div>
+      <div class="calorie-meta">
+        <span class="meta-remaining">{{ Math.max(targets.calories - today.totals.calories, 0) }}</span>
+        <span class="meta-sub">calories remaining</span>
+        <span class="meta-target">Goal: {{ targets.calories }} kcal</span>
       </div>
     </div>
 
-    <div class="macros-row">
-      <div class="macro-pill">
-        <div class="macro-dot" style="background:#ef4444"></div>
-        <div class="macro-data">
-          <span class="macro-label">Protein</span>
-          <span class="macro-num">{{ today.totals.protein }}g <small>/ {{ targets.protein }}g</small></span>
-        </div>
-        <ion-progress-bar [value]="pct(today.totals.protein, targets.protein) / 100" color="danger"></ion-progress-bar>
+    <div class="macro-row">
+      <div class="macro-chip protein">
+        <span class="chip-label">Protein</span>
+        <span class="chip-value">{{ today.totals.protein }}g</span>
+        <div class="chip-bar"><div class="chip-fill" [style.width.%]="Math.min(pct(today.totals.protein, targets.protein), 100)"></div></div>
       </div>
-      <div class="macro-pill">
-        <div class="macro-dot" style="background:#f59e0b"></div>
-        <div class="macro-data">
-          <span class="macro-label">Carbs</span>
-          <span class="macro-num">{{ today.totals.carbs }}g <small>/ {{ targets.carbs }}g</small></span>
-        </div>
-        <ion-progress-bar [value]="pct(today.totals.carbs, targets.carbs) / 100" color="warning"></ion-progress-bar>
+      <div class="macro-chip carbs">
+        <span class="chip-label">Carbs</span>
+        <span class="chip-value">{{ today.totals.carbs }}g</span>
+        <div class="chip-bar"><div class="chip-fill" [style.width.%]="Math.min(pct(today.totals.carbs, targets.carbs), 100)"></div></div>
       </div>
-      <div class="macro-pill">
-        <div class="macro-dot" style="background:#6366f1"></div>
-        <div class="macro-data">
-          <span class="macro-label">Fat</span>
-          <span class="macro-num">{{ today.totals.fat }}g <small>/ {{ targets.fat }}g</small></span>
-        </div>
-        <ion-progress-bar [value]="pct(today.totals.fat, targets.fat) / 100" color="secondary"></ion-progress-bar>
+      <div class="macro-chip fat">
+        <span class="chip-label">Fat</span>
+        <span class="chip-value">{{ today.totals.fat }}g</span>
+        <div class="chip-bar"><div class="chip-fill" [style.width.%]="Math.min(pct(today.totals.fat, targets.fat), 100)"></div></div>
       </div>
     </div>
   </div>
 
-  <!-- Meals — grouped in one card -->
-  <div *ngIf="today.meals?.length" class="meals-section">
-    <p class="section-label">MEALS TODAY</p>
+  <!-- Meals -->
+  <div *ngIf="today.meals?.length" class="section">
+    <div class="section-header">
+      <span class="section-title">Today's Meals</span>
+      <span class="section-badge">{{ today.meals.length }}</span>
+    </div>
     <div class="meals-card">
       <div *ngFor="let m of today.meals; let last = last" class="meal-row" [class.no-border]="last">
+        <div class="meal-dot" [ngClass]="m.meal_type"></div>
         <div class="meal-info">
           <span class="meal-name">{{ m.food_name }}</span>
-          <span class="meal-type">{{ m.meal_type }}</span>
+          <span class="meal-type-label">{{ m.meal_type }}</span>
         </div>
-        <span class="meal-kcal">{{ m.calories }}</span>
+        <span class="meal-kcal">{{ m.calories }}<small>kcal</small></span>
       </div>
     </div>
   </div>
 
   <!-- Weekly bars -->
-  <div *ngIf="weekData.length" class="week-section">
-    <p class="section-label">THIS WEEK</p>
+  <div *ngIf="weekData.length" class="section last">
+    <div class="section-header">
+      <span class="section-title">This Week</span>
+    </div>
     <div class="week-card">
       <div *ngFor="let day of weekData" class="week-day">
         <span class="day-cal">{{ day.calories }}</span>
