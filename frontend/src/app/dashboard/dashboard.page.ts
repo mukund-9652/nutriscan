@@ -36,14 +36,45 @@ export class DashboardPage implements OnInit {
   }
 
   async logMeal() {
+    const step1 = await this.alertCtrl.create({
+      header: 'What did you eat?',
+      message: 'Describe your food (e.g. "2 packets Top Ramen", "1 banana", "chicken biryani")',
+      inputs: [{ name: 'description', placeholder: 'e.g. 2 Top Ramen noodles', type: 'text' }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Manual Entry', handler: (d) => { this.showLogForm(d.description || 'Food', {}); } },
+        {
+          text: 'AI Estimate',
+          handler: (d) => {
+            if (!d.description?.trim()) return false;
+            this.estimateAndShow(d.description.trim());
+            return true;
+          },
+        },
+      ],
+    });
+    await step1.present();
+  }
+
+  async estimateAndShow(description: string) {
+    const loading = await this.alertCtrl.create({ header: 'Estimating...', message: 'AI is analyzing your food', buttons: [] });
+    await loading.present();
+    this.api.estimateNutrition(description).subscribe({
+      next: (est) => { loading.dismiss(); this.showLogForm(est.food_name || description, est); },
+      error: () => { loading.dismiss(); this.showLogForm(description, {}); },
+    });
+  }
+
+  async showLogForm(foodName: string, est: any) {
     const alert = await this.alertCtrl.create({
       header: 'Log Food',
+      subHeader: est.source === 'ai' ? '✨ AI estimated' : est.source === 'local' ? '📋 Known food' : '',
       inputs: [
-        { name: 'food_name', placeholder: 'Food name', type: 'text' },
-        { name: 'calories', placeholder: 'Calories', type: 'number' },
-        { name: 'protein', placeholder: 'Protein (g)', type: 'number' },
-        { name: 'carbs', placeholder: 'Carbs (g)', type: 'number' },
-        { name: 'fat', placeholder: 'Fat (g)', type: 'number' },
+        { name: 'food_name', placeholder: 'Food name', type: 'text', value: foodName },
+        { name: 'calories', placeholder: 'Calories', type: 'number', value: est.calories || '' },
+        { name: 'protein', placeholder: 'Protein (g)', type: 'number', value: est.protein || '' },
+        { name: 'carbs', placeholder: 'Carbs (g)', type: 'number', value: est.carbs || '' },
+        { name: 'fat', placeholder: 'Fat (g)', type: 'number', value: est.fat || '' },
       ],
       buttons: [
         { text: 'Cancel', role: 'cancel' },
@@ -52,13 +83,10 @@ export class DashboardPage implements OnInit {
           handler: (data) => {
             const today = new Date().toISOString().split('T')[0];
             this.api.logNutrition({
-              date: today,
-              meal_type: 'snack',
+              date: today, meal_type: 'snack',
               food_name: data.food_name,
-              calories: +data.calories || 0,
-              protein: +data.protein || 0,
-              carbs: +data.carbs || 0,
-              fat: +data.fat || 0,
+              calories: +data.calories || 0, protein: +data.protein || 0,
+              carbs: +data.carbs || 0, fat: +data.fat || 0,
             }).subscribe(() => this.load());
           },
         },

@@ -7,4 +7,5 @@ urlpatterns = [
     path('today/', views.today_summary),
     path('week/', views.week_summary),
     path('targets/', views.daily_targets),
+    path('estimate/', views.estimate_nutrition),
 ]
