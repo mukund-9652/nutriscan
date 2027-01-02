@@ -1,0 +1,74 @@
+.head { margin-bottom: 20px; }
+.head h1 { margin-top: 2px; }
+
+.hero { display: flex; align-items: center; gap: 22px; }
+
+.ring {
+  position: relative;
+  flex: none;
+  width: 132px;
+
+  svg { display: block; }
+  circle { fill: none; stroke: var(--surface-2); stroke-width: 9; }
+  .done { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+  .done.over { stroke: var(--amber); }
+}
+.ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  strong { font-size: 28px; line-height: 1.1; letter-spacing: -0.8px; }
+  span { font-size: 12px; color: var(--text-2); }
+}
+
+.nutrients { flex: 1; display: grid; gap: 14px; }
+.nutrient-text { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.nutrient-text .muted { font-weight: 500; }
+.nutrient-text b { color: var(--text); }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bar div { height: 100%; border-radius: 3px; }
+.bar .protein { background: var(--protein); }
+.bar .carbs { background: var(--carbs); }
+.bar .fat { background: var(--fat); }
+
+.personal { width: 100%; align-items: center; margin-top: 10px; }
+.next, .after { margin-top: 12px; }
+.next-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+
+  > ion-icon { font-size: 22px; color: var(--accent); flex: none; }
+  > ion-icon.muted { font-size: 18px; color: var(--text-2); }
+}
+.next .btn { margin-top: 14px; }
+.next .row:first-of-type { margin-top: 8px; }
+.thinking { display: flex; align-items: center; gap: 12px; min-height: 58px; font-size: 14px; color: var(--text-2); }
+.thinking ion-spinner { color: var(--accent); }
+.emoji { font-size: 22px; }
+.after .notice { margin-top: 8px; }
+.tip-note { margin-top: 10px; }
+
+.meal { padding: 6px 0 8px; }
+.meal + .meal { border-top: 1px solid var(--line); }
+.meal-head { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.meal-head .link { margin-left: auto; }
+.entry { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; }
+
+.chart { position: relative; display: flex; gap: 10px; height: 110px; }
+.target { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text-2); opacity: 0.6; }
+.bar-slot { flex: 1; display: flex; align-items: flex-end; }
+.bar-fill { width: 100%; max-width: 30px; margin: 0 auto; border-radius: 7px 7px 3px 3px; background: #3f6554; }
+.bar-fill.over { background: #8a7146; }
+.bar-fill.now { background: var(--accent); }
+.bar-fill.now.over { background: var(--amber); }
+.chart-days { display: flex; gap: 10px; margin-top: 8px; }
+.chart-days span { flex: 1 1 0; min-width: 0; text-align: center; font-size: 12px; color: var(--text-2); }
+.chart-days .now { color: var(--text); font-weight: 700; }
+.legend { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.dash { width: 18px; border-top: 1.5px dashed var(--text-2); }

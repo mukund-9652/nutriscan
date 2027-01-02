@@ -1,100 +1,38 @@
-.generating-state {
-  text-align: center; padding: 60px 32px;
+.first { margin-bottom: 16px; }
 
-  .gen-animation {
-    margin-bottom: 20px;
-    ion-spinner { width: 48px; height: 48px; --color: #22d3ee; }
-  }
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 16px 0;
 
-  h3 { font-weight: 700; color: #ffffff; margin: 0 0 8px; }
-  p { color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+  button { display: grid; gap: 2px; justify-items: center; padding: 10px 0; border-radius: 14px; }
+  span { font-size: 12px; color: var(--text-2); }
+  strong { font-size: 17px; }
+  .on { background: var(--accent-soft); }
+  .on span, .on strong { color: var(--accent); }
 }
 
-.error-banner {
-  display: flex; align-items: center; gap: 8px; padding: 12px 20px; margin: 8px 16px;
-  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.15);
-  border-radius: 12px; color: #ef4444; font-weight: 500; font-size: 0.9rem;
+.meal { padding: 14px 18px 6px; }
+.meal + .meal { margin-top: 10px; }
+.meal-head { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
+.meal p { margin-top: 4px; }
+.meal-foot { display: flex; gap: 22px; margin-top: 2px; }
+.finding { display: flex; align-items: center; gap: 12px; min-height: 76px; color: var(--text-2); font-size: 14px; }
+.finding ion-spinner { color: var(--accent); }
+.note { margin-top: 16px; }
+
+.shopping { margin-top: 22px; }
+.box {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--text-2);
+  box-sizing: border-box;
+  flex: none;
+
+  &.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 }
-
-.gen-btn {
-  --border-radius: 100px;
-  font-weight: 700;
-  font-size: 1rem;
-  --padding-top: 16px; --padding-bottom: 16px;
-}
-
-.segment-wrapper {
-  padding: 12px 16px;
-
-  ion-segment {
-    --background: rgba(255,255,255,0.06);
-    border-radius: 12px;
-
-    ion-segment-button {
-      --indicator-color: rgba(255,255,255,0.1);
-      --indicator-box-shadow: none;
-      --border-radius: 10px;
-      font-weight: 600; font-size: 0.85rem;
-      --color-checked: #ffffff;
-      --color: rgba(255,255,255,0.4);
-
-      ion-icon { font-size: 18px; margin-right: 4px; }
-    }
-  }
-}
-
-.day-card {
-  ion-card-title { font-weight: 800; }
-
-  .meal-section {
-    margin-bottom: 16px;
-    &:last-child { margin-bottom: 0; }
-
-    .meal-type-header {
-      font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.5px; color: rgba(255,255,255,0.4); margin: 0 0 8px;
-    }
-
-    .meal-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; background: rgba(255,255,255,0.04);
-      border-radius: 10px; margin-bottom: 6px;
-
-      .meal-name { font-weight: 600; color: #ffffff; font-size: 0.9rem; }
-      .meal-cal { font-size: 0.8rem; color: rgba(255,255,255,0.3); font-weight: 500; }
-    }
-  }
-}
-
-.grocery-list {
-  padding: 0 8px;
-
-  ion-item {
-    --border-radius: 12px; margin-bottom: 6px;
-    h2 { font-weight: 600 !important; font-size: 0.95rem !important; }
-    p { color: rgba(255,255,255,0.4) !important; }
-  }
-
-  .cat-badge {
-    --background: rgba(255,255,255,0.06);
-    --color: rgba(255,255,255,0.5);
-    border-radius: 8px; font-size: 0.7rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.3px;
-  }
-}
-
-.purchased { text-decoration: line-through; opacity: 0.5; }
-
-.empty-state .disclaimer-text {
-  font-size: 0.7rem; color: rgba(255,255,255,0.3); max-width: 260px; margin: 8px auto 20px;
-}
-
-.plan-disclaimer {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: 16px 20px; margin: 16px 0;
-  font-size: 0.7rem; color: rgba(255,255,255,0.3); line-height: 1.5;
-  background: rgba(255,255,255,0.02);
-  border-radius: 12px; border: 1px solid rgba(255,255,255,0.04);
-
-  ion-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
-}
+.bought { color: var(--text-2); text-decoration: line-through; }

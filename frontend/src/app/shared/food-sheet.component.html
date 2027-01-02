@@ -1,0 +1,153 @@
+<ion-content>
+  @switch (step()) {
+    @case ('add') {
+      <div class="page-head">
+        <h1>What did you eat?</h1>
+        <button class="icon-btn" aria-label="Close" (click)="close()"><ion-icon name="close"></ion-icon></button>
+      </div>
+
+      @if (error()) {
+        <div class="notice warn" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div>
+      }
+
+      <div class="field describe">
+        <textarea rows="2" maxlength="300" aria-label="Describe what you ate" [(ngModel)]="description"
+                  placeholder="2 idli with sambar and a coffee"></textarea>
+      </div>
+      <button class="btn wide" [disabled]="!description.trim()" (click)="estimate()">Work out the calories</button>
+
+      <div class="ways">
+        <button (click)="usePhoto(true)"><ion-icon name="camera-outline"></ion-icon>Take photo</button>
+        <button (click)="usePhoto(false)"><ion-icon name="image-outline"></ion-icon>Gallery</button>
+        <button (click)="scan()"><ion-icon name="barcode-outline"></ion-icon>Barcode</button>
+      </div>
+
+      <div class="others">
+        <button class="link" (click)="typeIn()">Type the values in myself</button>
+        @if (drinksAlcohol()) {
+          <button class="link" (click)="step.set('drink')">Add a drink</button>
+        }
+      </div>
+
+      @if (recent().length) {
+        <div class="section">
+          <h2>Eat it again</h2>
+          @for (meal of recent(); track meal.id) {
+            <button class="row" (click)="repeat(meal)">
+              <span class="grow row-title">{{ meal.food_name }}</span>
+              <span class="row-value muted">{{ meal.calories | number: '1.0-0' }} kcal</span>
+            </button>
+          }
+        </div>
+      }
+      <p class="muted small fine-print">Descriptions and photos are sent to Cloudflare's AI to work out the values. NutriScan doesn't keep the photo.</p>
+    }
+
+    @case ('working') {
+      @if (photo()) { <img class="photo" [src]="photo()" alt="Your meal"> }
+      <div class="working" role="status">
+        <ion-spinner name="crescent"></ion-spinner>
+        <h2>{{ photo() ? 'Looking at your meal' : 'Working it out' }}</h2>
+        <p>This takes a few seconds.</p>
+      </div>
+    }
+
+    @case ('check') {
+      <div class="page-head">
+        <h1>{{ meal ? 'Change this' : estimated() ? 'Does this look right?' : 'Add food' }}</h1>
+        <button class="icon-btn" aria-label="Close" (click)="close()"><ion-icon name="close"></ion-icon></button>
+      </div>
+
+      @if (photo()) { <img class="photo" [src]="photo()" alt="Your meal"> }
+
+      <div class="switch" role="group" aria-label="Meal">
+        @for (m of meals; track m.value) {
+          <button [class.on]="mealType === m.value" [attr.aria-pressed]="mealType === m.value" (click)="mealType = m.value">{{ m.label }}</button>
+        }
+      </div>
+
+      <div class="lines">
+        @for (line of lines(); track line) {
+          <div class="card line">
+            <button class="line-head" [attr.aria-expanded]="line.open" (click)="line.open = !line.open">
+              <span class="grow">
+                <span class="row-title">{{ line.food.name || 'New food' }}</span>
+                @if (line.food.amount) { <span class="row-note">{{ line.food.amount }}</span> }
+              </span>
+              <span class="row-value">{{ value(line, 'calories') }} kcal</span>
+              <ion-icon class="muted" [name]="line.open ? 'chevron-up' : 'chevron-down'"></ion-icon>
+            </button>
+
+            @for (warning of line.food.warnings; track warning) {
+              <div class="notice bad" role="alert"><ion-icon name="warning-outline"></ion-icon>{{ warning }}</div>
+            }
+
+            @if (line.open) {
+              <div class="stack details">
+                <label class="field"><span>Name</span><input maxlength="200" [(ngModel)]="line.food.name"></label>
+                <div class="fields">
+                  @for (f of fields; track f.key) {
+                    <label class="field"><span>{{ f.label }}</span>
+                      <input type="number" inputmode="decimal" min="0" [value]="value(line, f.key)" (change)="setValue(line, f.key, $any($event.target).value)">
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (line.open || lines().length === 1) {
+            <div class="line-foot">
+              <div class="stepper" role="group" aria-label="Portions">
+                <button class="icon-btn" aria-label="Less" [disabled]="line.portion <= 0.5" (click)="changePortion(line, -0.5)"><ion-icon name="remove"></ion-icon></button>
+                <span>{{ line.portion }} ×</span>
+                <button class="icon-btn" aria-label="More" (click)="changePortion(line, 0.5)"><ion-icon name="add"></ion-icon></button>
+              </div>
+              @if (!meal && lines().length > 1) {
+                <button class="link plain" (click)="remove(line)">Remove</button>
+              }
+            </div>
+            }
+          </div>
+        }
+      </div>
+
+      @if (estimated()) {
+        <p class="muted small fine-print">These are AI estimates. Tap a food to change the portion or correct it.</p>
+      }
+      @if (meal) {
+        <button class="link red" (click)="deleteMeal()"><ion-icon name="trash-outline"></ion-icon>Delete</button>
+      }
+    }
+
+    @case ('drink') {
+      <div class="page-head">
+        <h1>What did you drink?</h1>
+        <button class="icon-btn" aria-label="Close" (click)="close()"><ion-icon name="close"></ion-icon></button>
+      </div>
+      <div class="chips">
+        @for (d of drinks; track d.value) {
+          <button class="chip" [class.on]="drink === d.value" [attr.aria-pressed]="drink === d.value" (click)="drink = d.value">{{ d.label }}</button>
+        }
+      </div>
+      <div class="row how-many">
+        <span class="grow row-title">How many?</span>
+        <div class="stepper">
+          <button class="icon-btn" aria-label="Less" [disabled]="drinkCount <= 1" (click)="drinkCount = drinkCount - 1"><ion-icon name="remove"></ion-icon></button>
+          <span>{{ drinkCount }}</span>
+          <button class="icon-btn" aria-label="More" [disabled]="drinkCount >= 20" (click)="drinkCount = drinkCount + 1"><ion-icon name="add"></ion-icon></button>
+        </div>
+      </div>
+      <p class="muted small">You'll get tips for feeling better on the Today page.</p>
+    }
+  }
+</ion-content>
+
+@if (step() === 'check') {
+  <div class="foot">
+    <button class="btn wide" [disabled]="!ready()" (click)="save()">
+      {{ meal ? 'Save' : 'Add to ' + mealLabel }} <span class="num">· {{ total() | number: '1.0-0' }} kcal</span>
+    </button>
+  </div>
+} @else if (step() === 'drink') {
+  <div class="foot"><button class="btn wide" [disabled]="saving()" (click)="saveDrink()">Add drink</button></div>
+}

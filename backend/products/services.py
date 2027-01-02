@@ -1,4 +1,7 @@
 import requests
+from nutriscan.ai_service import number
+from nutriscan.food_safety import allergens_in, diets_broken_by, label
+from nutriscan.person import Person
 from .models import Product
 
 
@@ -19,7 +22,7 @@ def lookup_openfoodfacts(barcode):
         product, _ = Product.objects.update_or_create(
             barcode=barcode,
             defaults={
-                'name': p.get('product_name', 'Unknown'),
+                'name': p.get('product_name') or p.get('product_name_en') or 'Unnamed product',
                 'brand': p.get('brands', ''),
                 'image_url': p.get('image_url', ''),
                 'serving_size': p.get('serving_size', ''),
@@ -40,51 +43,90 @@ def lookup_openfoodfacts(barcode):
         return None
 
 
+# Open Food Facts names for our allergens
+ALLERGEN_TAGS = {
+    'peanuts': {'peanuts', 'peanut'},
+    'tree_nuts': {'tree-nuts', 'nuts', 'tree_nuts'},
+    'milk': {'milk', 'dairy', 'lactose'},
+    'eggs': {'eggs', 'egg'},
+    'wheat': {'wheat', 'gluten'},
+    'soy': {'soy', 'soybeans', 'soya'},
+    'fish': {'fish'},
+    'shellfish': {'shellfish', 'crustaceans', 'molluscs'},
+    'sesame': {'sesame', 'sesame-seeds'},
+}
+
+
+def _tags(raw, name):
+    return {str(tag).split(':')[-1].lower() for tag in raw.get(name) or []}
+
+
 def get_personal_verdict(product, user):
-    warnings = []
-    good_points = []
+    """Fixed rules only. avoid: breaks an allergy or diet. caution: fine now and then. unknown: not enough on file."""
+    person = Person(user)
+    raw = product.raw_data if isinstance(product.raw_data, dict) else {}
+    avoid, caution, unsure, good = [], [], [], []
 
-    user_allergens = set(user.allergies.values_list('allergen', flat=True))
-    product_allergens = set(a.lower().replace(' ', '_') for a in product.allergens)
+    ingredients = raw.get('ingredients_text_en') or raw.get('ingredients_text') or ''
+    allergens = {str(a).lower() for a in product.allergens or []}
+    traces = _tags(raw, 'traces_tags')
+    described = f'{product.name} , {ingredients}'
 
-    allergen_map = {
-        'peanuts': {'peanuts', 'peanut'},
-        'tree_nuts': {'tree-nuts', 'nuts', 'tree_nuts'},
-        'milk': {'milk', 'dairy', 'lactose'},
-        'eggs': {'eggs', 'egg'},
-        'wheat': {'wheat', 'gluten'},
-        'soy': {'soy', 'soybeans', 'soya'},
-        'fish': {'fish'},
-        'shellfish': {'shellfish', 'crustaceans', 'molluscs'},
-        'sesame': {'sesame', 'sesame-seeds'},
-    }
+    named = allergens_in(described, person.allergies)
+    for allergy in person.allergies:
+        tags = ALLERGEN_TAGS.get(allergy, {allergy})
+        if tags & allergens or allergy in named:
+            avoid.append(f'Contains {label(allergy)}. You are allergic to it.')
+        elif tags & traces:
+            avoid.append(f'May contain traces of {label(allergy)}. You are allergic to it.')
+    if person.allergies and not allergens and not ingredients:
+        unsure.append('No allergen list on file for this product. Read the pack.')
 
-    for user_allergy in user_allergens:
-        matches = allergen_map.get(user_allergy, {user_allergy})
-        if matches & product_allergens:
-            warnings.append(f"ALLERGEN WARNING: Contains {user_allergy.replace('_', ' ')}")
+    broken = diets_broken_by(described, person.restrictions)
+    analysis = _tags(raw, 'ingredients_analysis_tags')
+    for diet in person.restrictions:
+        if diet in ('diabetic', 'keto'):
+            continue
+        tag_says_no = {'vegan': 'non-vegan', 'vegetarian': 'non-vegetarian'}.get(diet) in analysis
+        tag_says_no = tag_says_no or (diet == 'lactose_free' and allergens & ALLERGEN_TAGS['milk'])
+        tag_says_no = tag_says_no or (diet == 'gluten_free' and allergens & ALLERGEN_TAGS['wheat'])
+        if diet in broken:
+            avoid.append(f'Not {label(diet)}: it contains {broken[diet]}.')
+        elif tag_says_no:
+            avoid.append(f'Not {label(diet)}.')
+        elif diet not in analysis and not ingredients:
+            unsure.append(f"Can't confirm it is {label(diet)}. Read the pack.")
+        elif diet in ('halal', 'kosher') and diet not in _tags(raw, 'labels_tags'):
+            unsure.append(f'No {diet} label on file. Check the pack.')
+    if 'keto' in person.restrictions and product.carbs > 10:
+        avoid.append(f'Not keto: {product.carbs:g} g of carbs in 100 g.')
 
-    restrictions = set(user.restrictions.values_list('restriction', flat=True))
+    # "High" follows the front-of-pack limits of the UK, for 100 g. Drinks have half the limit.
+    half = 0.5 if 'beverages' in _tags(raw, 'categories_tags') else 1
+    saturated = number((raw.get('nutriments') or {}).get('saturated-fat_100g'), 100)
+    salt = round(product.sodium * 2.5, 1)
+    profile = person.profile
+    diabetic = profile.has_diabetes or 'diabetic' in person.restrictions
+    if product.sugar > (10 if diabetic else 22.5) * half:
+        caution.append(f"{product.sugar:g} g of sugar in 100 g{', which matters with diabetes' if diabetic else ''}.")
+    if salt > (0.9 if profile.has_hypertension else 1.5) * half:
+        caution.append(f"{salt:g} g of salt in 100 g{', which matters with high blood pressure' if profile.has_hypertension else ''}.")
+    if saturated > (3 if profile.has_cholesterol else 5) * half:
+        caution.append(f"{saturated:g} g of saturated fat in 100 g{', which matters with high cholesterol' if profile.has_cholesterol else ''}.")
+    elif product.fat > 17.5 * half:
+        caution.append(f'{product.fat:g} g of fat in 100 g.')
+    if profile.goal == 'lose' and product.calories > 400 * half:
+        caution.append(f'{product.calories:.0f} kcal in 100 g, so a small portion goes a long way.')
 
-    if 'diabetic' in restrictions and product.sugar > 15:
-        warnings.append(f"HIGH SUGAR: {product.sugar}g per 100g (diabetic concern)")
-    if 'keto' in restrictions and product.carbs > 10:
-        warnings.append(f"HIGH CARBS: {product.carbs}g per 100g (not keto-friendly)")
-    if 'lactose_free' in restrictions and 'milk' in product_allergens:
-        warnings.append("CONTAINS DAIRY: Not suitable for lactose-free diet")
-    if 'gluten_free' in restrictions and ('wheat' in product_allergens or 'gluten' in product_allergens):
-        warnings.append("CONTAINS GLUTEN: Not suitable for gluten-free diet")
+    if not any([product.calories, product.protein, product.carbs, product.fat]):
+        unsure.append('No nutrition values on file.')
+    else:
+        if product.protein > 10:
+            good.append(f'{product.protein:g} g of protein in 100 g')
+        if product.fiber > 5:
+            good.append(f'{product.fiber:g} g of fibre in 100 g')
+        if product.sugar < 5 * half:
+            good.append('Low in sugar')
 
-    if product.protein > 10:
-        good_points.append(f"Good protein source: {product.protein}g per 100g")
-    if product.fiber > 5:
-        good_points.append(f"High in fiber: {product.fiber}g per 100g")
-    if product.sugar < 5:
-        good_points.append("Low sugar")
-
-    verdict = 'bad' if warnings else 'good'
-    return {
-        'verdict': verdict,
-        'warnings': warnings,
-        'good_points': good_points,
-    }
+    verdict = 'avoid' if avoid else 'unknown' if unsure else 'caution' if caution else 'ok'
+    return {'verdict': verdict, 'warnings': avoid + unsure + caution, 'good_points': good}

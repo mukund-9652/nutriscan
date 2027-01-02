@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -16,7 +18,7 @@ class MealPlan(models.Model):
 
 class MealPlanDay(models.Model):
     plan = models.ForeignKey(MealPlan, on_delete=models.CASCADE, related_name='days')
-    day = models.IntegerField()
+    day = models.IntegerField()  # Days after the plan's first day
     breakfast = models.JSONField(default=list)
     lunch = models.JSONField(default=list)
     dinner = models.JSONField(default=list)
@@ -26,10 +28,12 @@ class MealPlanDay(models.Model):
         ordering = ['day']
         unique_together = ['plan', 'day']
 
-    DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+    @property
+    def date(self):
+        return self.plan.week_start + timedelta(days=self.day)
 
     def __str__(self):
-        return f"{self.DAY_NAMES[self.day]} - {self.plan}"
+        return f"{self.date} - {self.plan}"
 
 
 class GroceryItem(models.Model):

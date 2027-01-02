@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "version": "0.0.1",
-  "author": "Ionic Framework",
+  "author": "",
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
@@ -9,7 +9,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "android": "ng build --configuration android && cap sync android"
   },
   "private": true,
   "dependencies": {
@@ -20,11 +21,15 @@
     "@angular/platform-browser": "22.3.3",
     "@angular/platform-browser-dynamic": "22.3.3",
     "@angular/router": "22.3.3",
+    "@capacitor-mlkit/barcode-scanning": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
     "@capacitor/app": "9.0.3",
     "@capacitor/core": "9.2.1",
     "@capacitor/haptics": "9.0.0",
     "@capacitor/keyboard": "9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/status-bar": "9.0.3",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
     "@ionic/angular": "^9.0.0",
     "html5-qrcode": "^2.3.9",
     "ionicons": "^8.1.0",
@@ -45,5 +50,5 @@
     "typescript-eslint": "^8.61.0",
     "vitest": "^5.1.0"
   },
-  "description": "An Ionic project"
+  "description": "NutriScan app"
 }

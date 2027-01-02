@@ -1,0 +1,7 @@
+.progress { display: flex; gap: 6px; margin-bottom: 26px; }
+.progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-2); }
+.progress .on { background: var(--accent); }
+.intro { margin: 8px 0 24px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gap { margin-top: 10px; }
+.actions { margin-top: 32px; text-align: center; }

@@ -1,85 +1,62 @@
 @use 'sass:color';
 
-:root {
-  --ion-color-primary: #4ade80;
-  --ion-color-primary-rgb: 74,222,128;
-  --ion-color-primary-contrast: #022c22;
-  --ion-color-primary-contrast-rgb: 2,44,34;
-  --ion-color-primary-shade: #41c471;
-  --ion-color-primary-tint: #5ce18d;
+$page: #101614;
+$text: #eef3f0;
 
-  --ion-color-secondary: #22d3ee;
-  --ion-color-secondary-rgb: 34,211,238;
-  --ion-color-secondary-contrast: #022c22;
-  --ion-color-secondary-contrast-rgb: 2,44,34;
-  --ion-color-secondary-shade: #1ebad2;
-  --ion-color-secondary-tint: #38d7f0;
-
-  --ion-color-tertiary: #f59e0b;
-  --ion-color-tertiary-rgb: 245,158,11;
-  --ion-color-tertiary-contrast: #000000;
-  --ion-color-tertiary-contrast-rgb: 0,0,0;
-  --ion-color-tertiary-shade: #d88b0a;
-  --ion-color-tertiary-tint: #f6a823;
-
-  --ion-color-success: #4ade80;
-  --ion-color-success-rgb: 74,222,128;
-  --ion-color-success-contrast: #022c22;
-  --ion-color-success-contrast-rgb: 2,44,34;
-  --ion-color-success-shade: #41c471;
-  --ion-color-success-tint: #5ce18d;
-
-  --ion-color-warning: #fbbf24;
-  --ion-color-warning-rgb: 251,191,36;
-  --ion-color-warning-contrast: #000000;
-  --ion-color-warning-contrast-rgb: 0,0,0;
-  --ion-color-warning-shade: #dda820;
-  --ion-color-warning-tint: #fbc53a;
-
-  --ion-color-danger: #ef4444;
-  --ion-color-danger-rgb: 239,68,68;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255,255,255;
-  --ion-color-danger-shade: #d23c3c;
-  --ion-color-danger-tint: #f15757;
-
-  --ion-color-medium: #64748b;
-  --ion-color-medium-rgb: 100,116,139;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255,255,255;
-  --ion-color-medium-shade: #58667a;
-  --ion-color-medium-tint: #748297;
-
-  --ion-color-light: #1e293b;
-  --ion-color-light-rgb: 30,41,59;
-  --ion-color-light-contrast: #ffffff;
-  --ion-color-light-contrast-rgb: 255,255,255;
-  --ion-color-light-shade: #1a2434;
-  --ion-color-light-tint: #35404f;
-
-  --ion-background-color: #0c1a12;
-  --ion-toolbar-background: rgba(12,26,18,0.85);
-  --ion-item-background: rgba(255,255,255,0.04);
-  --ion-card-background: rgba(255,255,255,0.06);
-  --ion-text-color: #ffffff;
-  --ion-text-color-rgb: 255,255,255;
-
-  --ion-font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-
-  --glass-bg: rgba(255,255,255,0.06);
-  --glass-border: rgba(255,255,255,0.08);
-  --glass-blur: blur(20px);
-  --text-muted: rgba(255,255,255,0.4);
-  --text-secondary: rgba(255,255,255,0.6);
-  --accent: #4ade80;
-  --accent-cyan: #22d3ee;
+@mixin ion-color($name, $value, $contrast) {
+  --ion-color-#{$name}: #{$value};
+  --ion-color-#{$name}-rgb: #{color.channel($value, 'red', $space: rgb)}, #{color.channel($value, 'green', $space: rgb)}, #{color.channel($value, 'blue', $space: rgb)};
+  --ion-color-#{$name}-contrast: #{$contrast};
+  --ion-color-#{$name}-contrast-rgb: #{color.channel($contrast, 'red', $space: rgb)}, #{color.channel($contrast, 'green', $space: rgb)}, #{color.channel($contrast, 'blue', $space: rgb)};
+  --ion-color-#{$name}-shade: #{color.mix(#000000, $value, 12%)};
+  --ion-color-#{$name}-tint: #{color.mix(#ffffff, $value, 10%)};
 }
 
-// Ionic derives overlay and secondary text colours from these; unset, they fall back to light-theme greys
 :root {
+  color-scheme: dark;
+
+  // Surfaces, from the page upwards
+  --page: #{$page};
+  --surface: #19211e;
+  --surface-2: #242e2a;
+  --line: rgba(255, 255, 255, 0.08);
+
+  --text: #{$text};
+  --text-2: #a9b6af;
+
+  // The accent is only for the main action, the current choice and progress
+  --accent: #6fd6a0;
+  --on-accent: #0b1f15;
+  --accent-soft: rgba(111, 214, 160, 0.14);
+
+  // Amber means "have a look". Red is only for allergens and deleting.
+  --amber: #ecbc6b;
+  --amber-soft: rgba(236, 188, 107, 0.13);
+  --red: #f4938a;
+  --red-soft: rgba(244, 147, 138, 0.13);
+
+  --protein: #ef9f84;
+  --carbs: #ecbc6b;
+  --fat: #93b5ea;
+
+  --radius: 20px;
+  --gap: 20px;
+
+  @include ion-color('primary', #6fd6a0, #0b1f15);
+  @include ion-color('warning', #ecbc6b, #241803);
+  @include ion-color('danger', #f4938a, #2b0906);
+  @include ion-color('medium', #a9b6af, #101614);
+
+  --ion-background-color: #{$page};
+  --ion-toolbar-background: #{$page};
+  --ion-item-background: var(--surface);
+  --ion-text-color: #{$text};
+  --ion-text-color-rgb: 238, 243, 240;
+  --ion-font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  // Ionic's pop-ups take their greys from these steps. Without them they fall back to a light theme.
   @for $i from 1 through 19 {
-    $step: $i * 50;
-    --ion-background-color-step-#{$step}: #{color.mix(#ffffff, #0c1a12, $i * 5%)};
-    --ion-text-color-step-#{$step}: #{color.mix(#0c1a12, #ffffff, $i * 5%)};
+    --ion-background-color-step-#{$i * 50}: #{color.mix(#ffffff, $page, $i * 5%)};
+    --ion-text-color-step-#{$i * 50}: #{color.mix($page, $text, $i * 5%)};
   }
 }

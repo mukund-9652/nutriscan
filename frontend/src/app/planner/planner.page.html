@@ -1,91 +1,78 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>Meal Planner</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="generate()" [disabled]="generating">
-        <ion-icon name="sparkles" style="font-size: 24px;"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content>
-  <div *ngIf="generating" class="generating-state">
-    <div class="gen-animation">
+  <div class="page-head">
+    <h1>Plan</h1>
+    @if (plan() && !making()) { <button class="btn quiet small-btn" (click)="make()"><ion-icon name="sparkles-outline"></ion-icon>New plan</button> }
+  </div>
+
+  @if (error()) { <div class="notice warn first" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div> }
+
+  @if (making()) {
+    <div class="working" role="status">
       <ion-spinner name="crescent"></ion-spinner>
+      <h2>Planning your week</h2>
+      <p>This takes about 20 seconds. Every meal is checked against your allergies and diet.</p>
     </div>
-    <h3>Creating your meal plan</h3>
-    <p>AI is analyzing your profile, pantry and preferences...</p>
-  </div>
+  } @else if (!loaded()) {
+    <div class="working"><ion-spinner name="crescent"></ion-spinner></div>
+  } @else if (!plan()) {
+    @if (!error()) {
+      <div class="empty">
+        <div class="picture">🍽️</div>
+        <h2>A week of meals that fit you</h2>
+        <p>Made from your pantry, your calories and what you like, with a shopping list for the rest.</p>
+        <button class="btn" (click)="make()"><ion-icon name="sparkles-outline"></ion-icon>Plan my week</button>
+      </div>
+    }
+  } @else {
+    @if (over()) { <div class="notice first"><ion-icon name="calendar-outline"></ion-icon>This plan has ended. Make a new one for this week.</div> }
 
-  <ion-text color="danger" *ngIf="error">
-    <div class="error-banner">
-      <ion-icon name="alert-circle-outline"></ion-icon>
-      {{ error }}
-    </div>
-  </ion-text>
-
-  <div *ngIf="!currentPlan && !generating" class="empty-state">
-    <div class="empty-icon">🍽️</div>
-    <h2>No meal plans yet</h2>
-    <p>Generate a personalized 7-day meal plan powered by AI</p>
-    <p class="disclaimer-text">AI-generated plans are suggestions only, not medical or dietary advice.</p>
-    <ion-button expand="block" (click)="generate()" shape="round" class="gen-btn">
-      <ion-icon name="sparkles-outline" slot="start"></ion-icon>
-      Generate Meal Plan
-    </ion-button>
-  </div>
-
-  <div *ngIf="currentPlan">
-    <div class="segment-wrapper">
-      <ion-segment [(ngModel)]="showGrocery" [value]="false" mode="ios">
-        <ion-segment-button [value]="false">
-          <ion-icon name="restaurant-outline"></ion-icon>
-          <ion-label>Meals</ion-label>
-        </ion-segment-button>
-        <ion-segment-button [value]="true">
-          <ion-icon name="cart-outline"></ion-icon>
-          <ion-label>Grocery</ion-label>
-        </ion-segment-button>
-      </ion-segment>
+    <div class="switch" role="group" aria-label="Show">
+      <button [class.on]="view() === 'meals'" [attr.aria-pressed]="view() === 'meals'" (click)="view.set('meals')">Meals</button>
+      <button [class.on]="view() === 'shopping'" [attr.aria-pressed]="view() === 'shopping'" (click)="view.set('shopping')">Shopping</button>
     </div>
 
-    <!-- Meals View -->
-    <div *ngIf="!showGrocery">
-      <ion-card *ngFor="let day of currentPlan.days" class="day-card">
-        <ion-card-header>
-          <ion-card-title>{{ day.day_name }}</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <div *ngFor="let mealType of ['breakfast', 'lunch', 'dinner', 'snacks']" class="meal-section">
-            <h4 class="meal-type-header">
-              {{ getMealEmoji(mealType) }} {{ mealType | titlecase }}
-            </h4>
-            <div *ngFor="let meal of day[mealType]" class="meal-item">
-              <span class="meal-name">{{ meal.name }}</span>
-              <span class="meal-cal">{{ meal.calories }} kcal</span>
-            </div>
+    @if (view() === 'meals') {
+      <div class="days" role="group" aria-label="Day">
+        @for (d of days(); track d.day) {
+          <button [class.on]="shown().day === d.day" [attr.aria-pressed]="shown().day === d.day" [attr.aria-label]="d.day_name + ' ' + d.number" (click)="day.set(d.day)">
+            <span>{{ d.short }}</span><strong class="num">{{ d.number }}</strong></button>
+        }
+      </div>
+
+      @if (shown(); as d) {
+        @for (s of slots; track s.slot) {
+          <div class="card meal">
+            <div class="meal-head muted small"><span>{{ s.label }}</span>@if (d[s.slot][0]; as food) { <span class="num">{{ food.calories }} kcal</span> }</div>
+            @if (swapping() === d.day + s.slot) {
+              <div class="finding" role="status"><ion-spinner name="crescent"></ion-spinner>Finding something else</div>
+            } @else if (d[s.slot][0]; as food) {
+              <h2>{{ food.name }}</h2>
+              @if (food.ingredients?.length) { <p class="muted small">{{ food.ingredients!.join(', ') }}</p> }
+              <div class="meal-foot">
+                <button class="link" (click)="eat(food, s.value)"><ion-icon name="checkmark"></ion-icon>I ate this</button>
+                <button class="link plain" [disabled]="!!swapping()" (click)="swap(d, s.slot)"><ion-icon name="swap-horizontal"></ion-icon>Swap</button>
+              </div>
+            } @else {
+              <p class="muted small">Nothing suggested here passed your food rules.</p>
+              <button class="link" [disabled]="!!swapping()" (click)="swap(d, s.slot)">Find a meal</button>
+            }
           </div>
-        </ion-card-content>
-      </ion-card>
-    </div>
-
-    <!-- Grocery List -->
-    <ion-list *ngIf="showGrocery" class="grocery-list">
-      <ion-item *ngFor="let item of groceryList" (click)="toggleGrocery(item.id)" button detail="false">
-        <ion-checkbox slot="start" [checked]="item.is_purchased" color="success"></ion-checkbox>
-        <ion-label [class.purchased]="item.is_purchased">
-          <h2>{{ item.name }}</h2>
-          <p>{{ item.quantity }} {{ item.unit }}</p>
-        </ion-label>
-        <ion-badge slot="end" class="cat-badge">{{ item.category }}</ion-badge>
-      </ion-item>
-    </ion-list>
-
-    <div class="plan-disclaimer">
-      <ion-icon name="information-circle-outline"></ion-icon>
-      This meal plan is AI-generated and not a substitute for professional dietary or medical advice.
-      Consult a healthcare professional before making significant dietary changes.
-    </div>
-  </div>
+        }
+        <p class="muted small note">{{ d.calories | number }} kcal for the day. Meals are AI ideas, not medical advice. With an allergy, check the ingredients yourself too.</p>
+      }
+    } @else {
+      <div class="section-head shopping"><h2>To buy</h2><span class="muted small">{{ bought() }} of {{ grocery().length }} done</span></div>
+      @if (grocery().length) {
+        <div class="card list">
+          @for (item of grocery(); track item.id) {
+            <button class="row" role="checkbox" [attr.aria-checked]="item.is_purchased" (click)="tick(item)">
+              <span class="box" [class.on]="item.is_purchased">@if (item.is_purchased) { <ion-icon name="checkmark"></ion-icon> }</span>
+              <span class="grow row-title" [class.bought]="item.is_purchased">{{ item.name }}</span>
+              <span class="muted small">{{ item.quantity }}</span>
+            </button>
+          }
+        </div>
+      } @else { <p class="muted">You have everything at home.</p> }
+    }
+  }
 </ion-content>

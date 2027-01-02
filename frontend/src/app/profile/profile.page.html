@@ -1,168 +1,90 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>Profile</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="logout()">
-        <ion-icon name="log-out-outline" style="font-size: 22px;"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content>
-  <!-- BMI Card -->
-  <div *ngIf="profile.bmi" class="bmi-hero">
-    <div class="bmi-card">
-      <div class="bmi-circle" [class.normal]="profile.bmi_category === 'Normal'"
-           [class.under]="profile.bmi_category === 'Underweight'"
-           [class.over]="profile.bmi_category === 'Overweight' || profile.bmi_category === 'Obese'">
-        <span class="bmi-value">{{ profile.bmi }}</span>
-        <span class="bmi-label">BMI</span>
+  <div class="page-head"><h1>You</h1></div>
+
+  @if (error()) { <div class="notice warn" role="alert"><ion-icon name="cloud-offline-outline"></ion-icon><span class="grow">{{ error() }}</span><button class="link" (click)="load()">Retry</button></div> }
+
+  @if (profile(); as p) {
+    <app-food-rules></app-food-rules>
+
+    <div class="section">
+      <h2>My day</h2>
+      <div class="card target">
+        @if (p.daily_calorie_target) {
+          <div><strong class="num">{{ p.daily_calorie_target | number }}</strong><span class="muted small">kcal a day</span></div>
+          <div><strong class="num">{{ p.bmi }}</strong><span class="muted small">BMI, {{ p.bmi_category!.toLowerCase() }}</span></div>
+        } @else {
+          <p class="muted">Add your age, height, weight and gender to see your calories for a day.</p>
+        }
       </div>
-      <div class="bmi-info">
-        <span class="bmi-category">{{ profile.bmi_category }}</span>
-        <span class="calorie-target">
-          <ion-icon name="flame-outline"></ion-icon>
-          {{ profile.daily_calorie_target }} kcal/day
-        </span>
+
+      <div class="chips gap" role="group" aria-label="Goal">
+        @for (g of goals; track g.value) {
+          <button class="chip" [class.on]="p.goal === g.value" [attr.aria-pressed]="p.goal === g.value" (click)="save({ goal: g.value })">{{ g.label }}</button>
+        }
       </div>
     </div>
-  </div>
 
-  <!-- Body Info -->
-  <div class="form-section">
-    <h3 class="section-heading">Body Information</h3>
-    <div class="form-grid">
-      <ion-item fill="outline" class="form-item">
-        <ion-input label="Age" labelPlacement="floating" type="number" [(ngModel)]="profile.age"></ion-input>
-      </ion-item>
-      <ion-item fill="outline" class="form-item">
-        <ion-select label="Gender" labelPlacement="floating" [(ngModel)]="profile.gender" interface="action-sheet">
-          <ion-select-option value="male">Male</ion-select-option>
-          <ion-select-option value="female">Female</ion-select-option>
-          <ion-select-option value="other">Other</ion-select-option>
-        </ion-select>
-      </ion-item>
-      <ion-item fill="outline" class="form-item">
-        <ion-input label="Height (cm)" labelPlacement="floating" type="number" [(ngModel)]="profile.height_cm"></ion-input>
-      </ion-item>
-      <ion-item fill="outline" class="form-item">
-        <ion-input label="Weight (kg)" labelPlacement="floating" type="number" [(ngModel)]="profile.weight_kg"></ion-input>
-      </ion-item>
+    <div class="section">
+      <h2>About me</h2>
+      <div class="switch gap" role="group" aria-label="Gender">
+        @for (g of genders; track g.value) {
+          <button [class.on]="p.gender === g.value" [attr.aria-pressed]="p.gender === g.value" (click)="save({ gender: g.value })">{{ g.label }}</button>
+        }
+      </div>
+      <div class="three gap">
+        <label class="field"><span>Age</span><input #age type="number" inputmode="numeric" min="1" max="120" [value]="p.age" (change)="saveNumber('age', age)"></label>
+        <label class="field"><span>Height (cm)</span><input #height type="number" inputmode="decimal" step="any" min="50" max="250" [value]="p.height_cm" (change)="saveNumber('height_cm', height)"></label>
+        <label class="field"><span>Weight (kg)</span><input #weight type="number" inputmode="decimal" step="any" min="20" max="400" [value]="p.weight_kg" (change)="saveNumber('weight_kg', weight)"></label>
+      </div>
+      <p class="muted small label">My days are</p>
+      <div class="chips" role="group" aria-label="Activity">
+        @for (a of activity; track a.value) {
+          <button class="chip" [class.on]="p.activity_level === a.value" [attr.aria-pressed]="p.activity_level === a.value" (click)="save({ activity_level: a.value })">{{ a.label }}</button>
+        }
+      </div>
     </div>
-    <ion-item fill="outline" class="form-item full">
-      <ion-select label="Activity Level" labelPlacement="floating" [(ngModel)]="profile.activity_level" interface="action-sheet">
-        <ion-select-option *ngFor="let o of activityOptions" [value]="o.value">{{ o.label }}</ion-select-option>
-      </ion-select>
-    </ion-item>
-    <ion-item fill="outline" class="form-item full">
-      <ion-select label="Goal" labelPlacement="floating" [(ngModel)]="profile.goal" interface="action-sheet">
-        <ion-select-option *ngFor="let o of goalOptions" [value]="o.value">{{ o.label }}</ion-select-option>
-      </ion-select>
-    </ion-item>
-    <ion-button expand="block" (click)="saveProfile()" shape="round" class="save-btn">
-      <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-      Save Profile
-    </ion-button>
-  </div>
 
-  <!-- Health & Lifestyle -->
-  <div class="form-section">
-    <h3 class="section-heading">Health & Lifestyle</h3>
-    <div class="toggle-list">
-      <ion-item lines="none" class="toggle-item">
-        <ion-icon name="medical-outline" slot="start" color="danger"></ion-icon>
-        <ion-label>Diabetes</ion-label>
-        <ion-toggle [(ngModel)]="profile.has_diabetes" slot="end" color="danger"></ion-toggle>
-      </ion-item>
-      <ion-item *ngIf="profile.has_diabetes" fill="outline" class="form-item full sub-item">
-        <ion-select label="Diabetes Type" labelPlacement="floating" [(ngModel)]="profile.diabetes_type" interface="action-sheet">
-          <ion-select-option value="type1">Type 1</ion-select-option>
-          <ion-select-option value="type2">Type 2</ion-select-option>
-          <ion-select-option value="pre">Pre-diabetic</ion-select-option>
-        </ion-select>
-      </ion-item>
-      <ion-item lines="none" class="toggle-item">
-        <ion-icon name="heart-outline" slot="start" color="warning"></ion-icon>
-        <ion-label>High Blood Pressure</ion-label>
-        <ion-toggle [(ngModel)]="profile.has_hypertension" slot="end" color="warning"></ion-toggle>
-      </ion-item>
-      <ion-item lines="none" class="toggle-item">
-        <ion-icon name="pulse-outline" slot="start" color="tertiary"></ion-icon>
-        <ion-label>High Cholesterol</ion-label>
-        <ion-toggle [(ngModel)]="profile.has_cholesterol" slot="end" color="tertiary"></ion-toggle>
-      </ion-item>
-      <ion-item lines="none" class="toggle-item">
-        <ion-icon name="cloud-outline" slot="start" color="medium"></ion-icon>
-        <ion-label>Smoker</ion-label>
-        <ion-toggle [(ngModel)]="profile.smokes" slot="end" color="medium"></ion-toggle>
-      </ion-item>
-      <ion-item *ngIf="profile.smokes" fill="outline" class="form-item full sub-item">
-        <ion-select label="How often?" labelPlacement="floating" [(ngModel)]="profile.smoking_frequency" interface="action-sheet">
-          <ion-select-option value="occasional">Occasional</ion-select-option>
-          <ion-select-option value="daily">Daily</ion-select-option>
-          <ion-select-option value="heavy">Heavy (10+/day)</ion-select-option>
-        </ion-select>
-      </ion-item>
-      <ion-item lines="none" class="toggle-item">
-        <ion-icon name="wine-outline" slot="start" color="secondary"></ion-icon>
-        <ion-label>Drinks Alcohol</ion-label>
-        <ion-toggle [(ngModel)]="profile.drinks_alcohol" slot="end" color="secondary"></ion-toggle>
-      </ion-item>
-      <ion-item *ngIf="profile.drinks_alcohol" fill="outline" class="form-item full sub-item">
-        <ion-select label="How often?" labelPlacement="floating" [(ngModel)]="profile.drinking_frequency" interface="action-sheet">
-          <ion-select-option value="social">Social (1-2/month)</ion-select-option>
-          <ion-select-option value="weekly">Weekly</ion-select-option>
-          <ion-select-option value="frequent">Frequent (3+/week)</ion-select-option>
-          <ion-select-option value="daily">Daily</ion-select-option>
-        </ion-select>
-      </ion-item>
+    <div class="section">
+      <h2>Health</h2>
+      <div class="card list gap">
+        @for (h of health; track h.key) {
+          <div class="row">
+            <span class="grow"><span class="row-title">{{ h.label }}</span>@if (h.note) { <span class="row-note">{{ h.note }}</span> }</span>
+            <ion-toggle [attr.aria-label]="h.label" [checked]="p[h.key]" (ionChange)="saveOne(h.key, $event.detail.checked)"></ion-toggle>
+          </div>
+          @if (p[h.key] && details(h.key); as d) {
+            <div class="chips more" role="group" [attr.aria-label]="h.label">
+              @for (o of d.options; track o.value) {
+                <button class="chip" [class.on]="p[d.key] === o.value" [attr.aria-pressed]="p[d.key] === o.value" (click)="saveOne(d.key, o.value)">{{ o.label }}</button>
+              }
+            </div>
+          }
+        }
+      </div>
     </div>
-  </div>
 
-  <!-- Meal Preferences -->
-  <div class="form-section">
-    <h3 class="section-heading">Meal Preferences</h3>
-    <ion-item fill="outline" class="form-item full">
-      <ion-textarea label="Your preferences" labelPlacement="floating" [(ngModel)]="profile.meal_preference"
-                    placeholder="e.g. I prefer Indian food, no raw fish, love smoothies..."
-                    rows="3" autoGrow="true"></ion-textarea>
-    </ion-item>
-    <ion-button expand="block" (click)="saveProfile()" shape="round" class="save-btn">
-      <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-      Save Profile
-    </ion-button>
-  </div>
-
-  <!-- Allergies -->
-  <div class="form-section">
-    <h3 class="section-heading">Allergies</h3>
-    <div class="chip-grid">
-      <ion-chip *ngFor="let a of allergies" (click)="removeAllergy(a.id)" color="danger" outline="true">
-        <ion-icon name="close-circle"></ion-icon>
-        <ion-label>{{ a.allergen }}</ion-label>
-      </ion-chip>
+    <div class="section">
+      <h2>What I like to eat</h2>
+      <label class="field gap"><textarea #likes rows="3" maxlength="500" aria-label="What I like to eat" placeholder="South Indian food, quick breakfasts, no raw onion"
+                                        [value]="p.meal_preference" (change)="save({ meal_preference: likes.value })"></textarea></label>
+      <p class="muted small label">Used for meal ideas and your week plan.</p>
     </div>
-    <ion-item fill="outline" class="form-item full">
-      <ion-select label="Add Allergy" labelPlacement="floating" [(ngModel)]="newAllergen" (ionChange)="addAllergy()" interface="action-sheet">
-        <ion-select-option *ngFor="let o of allergenOptions" [value]="o">{{ o }}</ion-select-option>
-      </ion-select>
-    </ion-item>
-  </div>
 
-  <!-- Dietary Restrictions -->
-  <div class="form-section">
-    <h3 class="section-heading">Dietary Restrictions</h3>
-    <div class="chip-grid">
-      <ion-chip *ngFor="let r of restrictions" (click)="removeRestriction(r.id)" color="secondary" outline="true">
-        <ion-icon name="close-circle"></ion-icon>
-        <ion-label>{{ r.restriction }}</ion-label>
-      </ion-chip>
+    @if (reminders.possible) {
+      <div class="section">
+        <h2>Reminders</h2>
+        <div class="card list gap"><div class="row">
+          <span class="grow"><span class="row-title">Before food expires</span><span class="row-note">At 9 in the morning, the day before</span></span>
+          <ion-toggle aria-label="Remind me before food expires" [checked]="remind()" (ionChange)="toggleReminders($event.detail.checked)"></ion-toggle>
+        </div></div>
+      </div>
+    }
+
+    <div class="section">
+      <p class="muted small">Meal ideas use Cloudflare's AI. It gets your allergies, diet, goal, health conditions, likes and pantry, but never your name, age or weight.</p>
+      <button class="btn quiet wide gap" (click)="logout()"><ion-icon name="log-out-outline"></ion-icon>Log out</button>
     </div>
-    <ion-item fill="outline" class="form-item full">
-      <ion-select label="Add Restriction" labelPlacement="floating" [(ngModel)]="newRestriction" (ionChange)="addRestriction()" interface="action-sheet">
-        <ion-select-option *ngFor="let o of restrictionOptions" [value]="o">{{ o }}</ion-select-option>
-      </ion-select>
-    </ion-item>
-  </div>
+  } @else if (!error()) {
+    <div class="working"><ion-spinner name="crescent"></ion-spinner></div>
+  }
 </ion-content>

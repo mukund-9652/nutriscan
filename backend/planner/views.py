@@ -1,80 +1,109 @@
-from datetime import date, timedelta
+from datetime import timedelta
+
+from django.db.models import F
+from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from rest_framework import status
-from accounts.models import UserProfile
+
+from dashboard.models import NutritionLog
+from nutriscan.ai_service import AiUnavailable, count_ai_use
+from nutriscan.days import local_day
+from nutriscan.person import Person
 from pantry.models import PantryItem
 from .models import MealPlan, MealPlanDay, GroceryItem
 from .serializers import MealPlanSerializer, MealPlanListSerializer, GroceryItemSerializer
-from .services import generate_meal_plan_with_ollama
+from .services import SHARE_OF_DAY, SLOTS, make_week, shopping_list, suggest_meals, swap_meal
+
+
+def ai_error(error):
+    return Response({'error': str(error)}, status=error.status)
+
+
+def pantry_names(user, day):
+    """Food at home, what expires first comes first. Expired food is left out."""
+    items = (PantryItem.objects.filter(user=user).exclude(expiry_date__lt=day)
+             .select_related('product').order_by(F('expiry_date').asc(nulls_last=True)))
+    return [item.name for item in items if item.name]
 
 
 @api_view(['POST'])
 def generate_plan(request):
-    profile = UserProfile.objects.filter(user=request.user).first()
-    if not profile:
-        return Response({'error': 'Please set up your profile first'}, status=status.HTTP_400_BAD_REQUEST)
+    person = Person(request.user)
+    start = local_day(request.data.get('date'))
+    names = [(start + timedelta(days=i)).strftime('%A') for i in range(7)]
+    pantry = pantry_names(request.user, start)
+    try:
+        count_ai_use(request.user, 'plan')
+        days = make_week(person, pantry, names)
+    except AiUnavailable as error:
+        return ai_error(error)
+    if not any(meal for day in days for meal in day.values()):
+        return ai_error(AiUnavailable("No meals fit all your rules this time. Please try again."))
 
-    pantry_items = list(
-        PantryItem.objects.filter(user=request.user).values_list('custom_name', flat=True)
-    ) + list(
-        PantryItem.objects.filter(user=request.user, product__isnull=False)
-        .values_list('product__name', flat=True)
-    )
-    pantry_items = [p for p in pantry_items if p]
+    plan = MealPlan.objects.create(user=request.user, week_start=start)
+    MealPlanDay.objects.bulk_create(
+        MealPlanDay(plan=plan, day=i, **{slot: [day[slot]] if day[slot] else [] for slot in SLOTS})
+        for i, day in enumerate(days))
+    GroceryItem.objects.bulk_create(
+        GroceryItem(plan=plan, name=name, quantity=f"for {count} meal{'s' if count > 1 else ''}")
+        for name, count in shopping_list(days, pantry))
+    return Response(MealPlanSerializer(plan).data, status=status.HTTP_201_CREATED)
 
-    allergies = list(request.user.allergies.values_list('allergen', flat=True))
-    restrictions = list(request.user.restrictions.values_list('restriction', flat=True))
 
-    health_conditions = []
-    if profile.has_diabetes:
-        health_conditions.append(f"diabetes ({profile.diabetes_type or 'unspecified'})")
-    if profile.has_hypertension:
-        health_conditions.append('hypertension (high blood pressure)')
-    if profile.has_cholesterol:
-        health_conditions.append('high cholesterol')
-    if profile.smokes:
-        health_conditions.append('smoker (needs extra vitamin C and antioxidants)')
-    if profile.drinks_alcohol:
-        health_conditions.append('drinks alcohol (needs liver-supporting foods, B vitamins)')
+@api_view(['POST'])
+def swap(request, pk):
+    plan = MealPlan.objects.filter(user=request.user, pk=pk).first()
+    slot = request.data.get('slot')
+    day = plan and plan.days.filter(day=number_or_none(request.data.get('day'))).first()
+    if not day or slot not in SLOTS:
+        return Response({'error': 'Meal not found'}, status=status.HTTP_404_NOT_FOUND)
 
-    user_profile = {
-        'goal': profile.goal,
-        'daily_calorie_target': profile.daily_calorie_target or 2000,
-        'activity_level': profile.activity_level,
-        'health_conditions': health_conditions,
-        'meal_preference': profile.meal_preference or '',
-    }
+    pantry = pantry_names(request.user, local_day(request.data.get('date')))
+    planned = [m.get('name', '') for d in plan.days.all() for s in SLOTS for m in getattr(d, s)]
+    try:
+        count_ai_use(request.user, 'swap')
+        meal = swap_meal(Person(request.user), pantry, slot, planned)
+    except AiUnavailable as error:
+        return ai_error(error)
+    if not meal:
+        return ai_error(AiUnavailable("No other meal fits your rules this time. Please try again."))
 
-    plan_data, error = generate_meal_plan_with_ollama(user_profile, pantry_items, allergies, restrictions)
-    if error:
-        return Response({'error': error}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    setattr(day, slot, [meal])
+    day.save()
+    on_list = {name.lower() for name in plan.grocery_items.values_list('name', flat=True)}
+    GroceryItem.objects.bulk_create(
+        GroceryItem(plan=plan, name=name, quantity='for 1 meal')
+        for name, _ in shopping_list([{slot: meal}], pantry) if name.lower() not in on_list)
+    return Response(MealPlanSerializer(plan).data)
 
-    today = date.today()
-    week_start = today - timedelta(days=today.weekday())
 
-    meal_plan = MealPlan.objects.create(user=request.user, week_start=week_start)
+def number_or_none(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
-    for day_data in plan_data.get('days', []):
-        MealPlanDay.objects.create(
-            plan=meal_plan,
-            day=day_data.get('day', 0),
-            breakfast=day_data.get('breakfast', []),
-            lunch=day_data.get('lunch', []),
-            dinner=day_data.get('dinner', []),
-            snacks=day_data.get('snacks', []),
-        )
 
-    for item in plan_data.get('grocery_list', []):
-        GroceryItem.objects.create(
-            plan=meal_plan,
-            name=item.get('name', ''),
-            quantity=item.get('quantity', ''),
-            unit=item.get('unit', ''),
-            category=item.get('category', ''),
-        )
-
-    return Response(MealPlanSerializer(meal_plan).data, status=status.HTTP_201_CREATED)
+@api_view(['POST'])
+def suggest(request):
+    day = local_day(request.data.get('date'))
+    slot = request.data.get('meal_type')
+    if slot not in ('breakfast', 'lunch', 'dinner', 'snack'):
+        return Response({'error': 'Meal not found'}, status=status.HTTP_400_BAD_REQUEST)
+    person = Person(request.user)
+    logs = list(NutritionLog.objects.filter(user=request.user, date=day))
+    left = person.calorie_target - sum(log.calories for log in logs)
+    usual = person.calorie_target * SHARE_OF_DAY['snacks' if slot == 'snack' else slot]
+    # Someone over their target still gets a proper, light meal
+    calories = round(max(min(left, usual * 1.3), usual * 0.6))
+    try:
+        count_ai_use(request.user, 'suggest')
+        ideas = suggest_meals(person, pantry_names(request.user, day), slot, calories, [log.food_name for log in logs])
+    except AiUnavailable as error:
+        return ai_error(error)
+    if not ideas:
+        return ai_error(AiUnavailable("No idea fits all your rules this time. Please try again."))
+    return Response({'ideas': ideas})
 
 
 @api_view(['GET'])
@@ -96,8 +125,7 @@ def grocery_list(request, pk):
     plan = MealPlan.objects.filter(user=request.user, pk=pk).first()
     if not plan:
         return Response({'error': 'Plan not found'}, status=status.HTTP_404_NOT_FOUND)
-    items = plan.grocery_items.all()
-    return Response(GroceryItemSerializer(items, many=True).data)
+    return Response(GroceryItemSerializer(plan.grocery_items.order_by('id'), many=True).data)
 
 
 @api_view(['PUT'])

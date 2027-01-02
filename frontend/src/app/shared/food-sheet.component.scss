@@ -1,0 +1,41 @@
+.describe { margin: 4px 0 12px; }
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 4px;
+    border-radius: 16px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  ion-icon { font-size: 24px; color: var(--accent); }
+}
+
+.others { display: flex; justify-content: space-between; flex-wrap: wrap; column-gap: 20px; margin-top: 8px; }
+.fine-print { margin-top: 18px; }
+
+.photo { display: block; width: 100%; height: 170px; object-fit: cover; border-radius: var(--radius); margin-bottom: 16px; }
+
+.lines { display: grid; gap: 10px; margin-top: 16px; }
+.line { padding: 14px 16px; }
+.line-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; }
+.line .notice { margin-top: 10px; }
+.details { margin-top: 12px; }
+.line-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+
+.how-many { margin: 18px 0 6px; }
+
+.foot {
+  padding: 12px 20px calc(var(--ion-safe-area-bottom, 0px) + 16px);
+  border-top: 1px solid var(--line);
+  background: var(--page);
+}

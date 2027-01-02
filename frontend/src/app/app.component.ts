@@ -1,16 +1,7 @@
-import { Component, OnInit } from '@angular/core';
-import { PermissionsService } from './services/permissions.service';
+import { Component } from '@angular/core';
+import { UiService } from './services/ui.service';
 
-@Component({
-  selector: 'app-root',
-  templateUrl: 'app.component.html',
-  styleUrls: ['app.component.scss'],
-  standalone: false,
-})
-export class AppComponent implements OnInit {
-  constructor(private permissions: PermissionsService) {}
-
-  ngOnInit() {
-    setTimeout(() => this.permissions.requestNotifications(), 3000);
-  }
+@Component({ selector: 'app-root', templateUrl: 'app.component.html', standalone: false })
+export class AppComponent {
+  constructor(readonly ui: UiService) {}
 }

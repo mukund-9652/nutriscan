@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -11,6 +12,8 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-key-change-in-pro
 if not DEBUG and SECRET_KEY.startswith('django-insecure'):
     raise ValueError("Set a real SECRET_KEY in production")
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+if render_host := os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(render_host)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -95,6 +98,10 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    # Only JSON, because a browser lets any website send a form here
+    'DEFAULT_PARSER_CLASSES': [
+        'rest_framework.parsers.JSONParser',
+    ],
 }
 
 CORS_ALLOWED_ORIGINS = os.environ.get(
@@ -106,7 +113,6 @@ CSRF_TRUSTED_ORIGINS = os.environ.get(
     'CSRF_TRUSTED_ORIGINS', 'http://localhost:8100,http://localhost:4200'
 ).split(',')
 
-CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SAMESITE = 'Lax'
 
@@ -116,13 +122,16 @@ OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'llama3.2')
 # Cloudflare Workers AI
 CLOUDFLARE_ACCOUNT_ID = os.environ.get('CLOUDFLARE_ACCOUNT_ID', '')
 CLOUDFLARE_API_TOKEN = os.environ.get('CLOUDFLARE_API_TOKEN', '')
-CLOUDFLARE_MODEL = os.environ.get('CLOUDFLARE_MODEL', '@cf/meta/llama-3.3-70b-instruct-fp8-fast')
+CLOUDFLARE_MODEL = os.environ.get('CLOUDFLARE_MODEL', '@cf/google/gemma-4-26b-a4b-it')
 
 # USDA FoodData Central
 USDA_API_KEY = os.environ.get('USDA_API_KEY', 'DEMO_KEY')
 
 # AI provider: 'ollama' for local dev, 'cloudflare' for production
 AI_PROVIDER = os.environ.get('AI_PROVIDER', 'ollama')
+AI_DAILY_LIMIT = int(os.environ.get('AI_DAILY_LIMIT', '40'))
+# For everyone together, because other apps share the same free allowance
+AI_TOTAL_DAILY_LIMIT = int(os.environ.get('AI_TOTAL_DAILY_LIMIT', '200'))
 
 # Security settings for production
 if not DEBUG:
@@ -130,6 +139,11 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # The app's own page is at another address than the server. CORS and the CSRF check decide who may use the cookies.
+    SESSION_COOKIE_SAMESITE = 'None'
+    CSRF_COOKIE_SAMESITE = 'None'
+    # Render handles HTTPS and passes requests on without it
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = bool(os.environ.get('SECURE_SSL_REDIRECT', ''))
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
@@ -147,3 +161,8 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
 
 # Login attempt throttling
 LOGIN_RATE_LIMIT = int(os.environ.get('LOGIN_RATE_LIMIT', '5'))
+
+
+# Real password hashing is slow on purpose, which only costs time in tests
+if 'test' in sys.argv:
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

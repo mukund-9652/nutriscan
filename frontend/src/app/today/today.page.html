@@ -1,0 +1,136 @@
+<ion-content>
+  <header class="head">
+    <p class="muted small">{{ date }}</p>
+    <h1>{{ greeting }}@if (name()) {, {{ name() }}}</h1>
+  </header>
+
+  @if (error()) {
+    <div class="notice warn" role="alert"><ion-icon name="cloud-offline-outline"></ion-icon>
+      <span class="grow">{{ error() }}</span><button class="link" (click)="load()">Retry</button></div>
+  }
+
+  @if (today() && targets(); as t) {
+    <div class="card hero">
+      <div class="ring" role="img" [attr.aria-label]="eaten() + ' of ' + t.calories + ' calories eaten'">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52"></circle>
+          @if (eaten()) {
+            <circle class="done" [class.over]="left() < 0" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"
+                    [attr.stroke-dasharray]="ring" [attr.stroke-dashoffset]="ringOffset()"></circle>
+          }
+        </svg>
+        <div class="ring-text">
+          <strong class="num" [class.amber]="left() < 0">{{ (left() < 0 ? -left() : left()) | number: '1.0-0' }}</strong>
+          <span>{{ left() < 0 ? 'kcal over' : 'kcal left' }}</span>
+        </div>
+      </div>
+
+      <div class="nutrients">
+        @for (n of nutrients(); track n.key) {
+          <div>
+            <div class="nutrient-text"><span>{{ n.label }}</span><span class="num muted"><b>{{ n.now }}</b> / {{ n.target }} g</span></div>
+            <div class="bar"><div [class]="n.key" [style.width.%]="n.percent"></div></div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (!t.is_personal) {
+      <button class="notice personal" (click)="open('you')"><ion-icon name="person-outline"></ion-icon>
+        <span class="grow">This uses 2,000 kcal. Add your details to get your own number.</span><ion-icon name="chevron-forward"></ion-icon></button>
+    }
+
+    <!-- What to eat next -->
+    <div class="card next">
+      <div class="next-head">
+        <ion-icon name="sparkles-outline"></ion-icon>
+        <div class="grow">
+          <h2>What to eat {{ nextMeal() === 'snack' ? 'as a snack' : 'for ' + label(nextMeal()) }}</h2>
+          <p class="muted small">
+            @if (useSoon().length) { Uses up your {{ useSoon()[0].name.toLowerCase() }}@if (useSoon().length > 1) { and {{ useSoon()[1].name.toLowerCase() }}} first. }
+            @else if (hasPantry()) { Uses your pantry and what's left of today. }
+            @else { Fits what's left of today. }
+          </p>
+        </div>
+      </div>
+
+      @if (thinking()) {
+        <div class="thinking" role="status"><ion-spinner name="crescent"></ion-spinner> Finding ideas that fit you</div>
+      } @else {
+        @for (idea of ideas(); track idea.name) {
+          <button class="row" (click)="eatIdea(idea)">
+            <span class="grow"><span class="row-title">{{ idea.name }}</span><span class="row-note">{{ idea.why }}</span></span>
+            <span class="row-value">{{ idea.calories }} kcal</span>
+          </button>
+        }
+        @if (ideasError()) { <div class="notice warn" role="alert">{{ ideasError() }}</div> }
+        <button class="btn quiet wide small-btn" (click)="findIdeas()">{{ ideas().length ? 'Show other ideas' : 'Give me ideas' }}</button>
+      }
+    </div>
+
+    @if (recovery()?.active) {
+      <div class="card after">
+        <button class="next-head" [attr.aria-expanded]="showTips()" (click)="showTips.set(!showTips())">
+          <ion-icon name="water-outline"></ion-icon>
+          <span class="grow"><h2>Feel better after drinking</h2>
+            <span class="muted small">{{ recovery()!.total_drinks }} {{ recovery()!.total_drinks === 1 ? 'drink' : 'drinks' }} in the last 24 hours</span></span>
+          <ion-icon class="muted" [name]="showTips() ? 'chevron-up' : 'chevron-down'"></ion-icon>
+        </button>
+        @if (showTips()) {
+          @for (tip of recovery()!.tips; track tip.title) {
+            <div class="row"><span class="emoji">{{ tip.icon }}</span>
+              <span class="grow"><span class="row-title">{{ tip.title }}</span><span class="row-note">{{ tip.detail }}</span></span></div>
+          }
+          <div class="notice warn"><ion-icon name="medkit-outline"></ion-icon>
+            <span>Can't be woken, slow breathing, or vomiting that won't stop? Call 112 now.</span></div>
+          <p class="muted small tip-note">{{ recovery()!.ai_powered ? 'Tips by AI. ' : '' }}Not medical advice.</p>
+        }
+      </div>
+    }
+
+    <!-- Meals -->
+    <div class="section">
+      <div class="section-head"><h2>Meals</h2><span class="muted small num">{{ eaten() | number }} of {{ t.calories | number }} kcal</span></div>
+      <div class="card list">
+        @for (meal of meals(); track meal.value) {
+          <div class="meal">
+            <div class="meal-head">
+              <span class="muted">{{ meal.label }}</span>
+              @if (meal.entries.length > 1) { <span class="muted num">{{ meal.calories }} kcal</span> }
+              <button class="link" [attr.aria-label]="'Add to ' + meal.label" (click)="add(meal.value)"><ion-icon name="add"></ion-icon>Add</button>
+            </div>
+            @for (entry of meal.entries; track entry.id) {
+              <button class="entry" (click)="change(entry)">
+                <span class="grow row-title">{{ entry.food_name }}</span>
+                <span class="row-value">{{ entry.calories | number: '1.0-0' }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Last seven days -->
+    @if (chart().average) {
+      <div class="section">
+        <div class="section-head"><h2>Last 7 days</h2><span class="muted small num">{{ chart().average | number }} kcal a day</span></div>
+        <div class="card">
+          <div class="chart">
+            <div class="target" [style.top.%]="chart().line"></div>
+            @for (day of chart().bars; track day.date) {
+              <div class="bar-slot" role="img" [attr.aria-label]="day.label + ': ' + day.calories + ' calories'">
+                <div class="bar-fill" [class.now]="day.isToday" [class.over]="day.over" [style.height.%]="day.height"></div>
+              </div>
+            }
+          </div>
+          <div class="chart-days">
+            @for (day of chart().bars; track day.date) { <span [class.now]="day.isToday">{{ day.isToday ? 'Today' : day.label }}</span> }
+          </div>
+          <p class="muted small legend"><span class="dash"></span>Your {{ t.calories | number }} kcal</p>
+        </div>
+      </div>
+    }
+  } @else if (!error()) {
+    <div class="working"><ion-spinner name="crescent"></ion-spinner></div>
+  }
+</ion-content>

@@ -1,40 +1,23 @@
 <ion-content>
-  <div class="auth-wrapper">
-    <div class="auth-hero">
-      <div class="logo-circle">
-        <ion-icon name="nutrition-outline"></ion-icon>
-      </div>
+  <div class="auth">
+    <div class="auth-head">
+      <span class="logo"><ion-icon name="nutrition-outline"></ion-icon></span>
       <h1>NutriScan</h1>
-      <p class="tagline">Your personal nutrition companion</p>
+      <p class="muted">Know what you eat, and what to eat next.</p>
     </div>
 
-    <div class="auth-form">
-      <ion-item fill="outline" class="form-item">
-        <ion-icon name="person-outline" slot="start"></ion-icon>
-        <ion-input label="Username" labelPlacement="floating" [(ngModel)]="username"></ion-input>
-      </ion-item>
-      <ion-item fill="outline" class="form-item">
-        <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-        <ion-input label="Password" labelPlacement="floating" type="password" [(ngModel)]="password"></ion-input>
-      </ion-item>
+    <form class="stack" (ngSubmit)="login()">
+      <label class="field"><span>Username</span>
+        <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" [(ngModel)]="username"></label>
+      <label class="field"><span>Password</span>
+        <input name="password" autocomplete="current-password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password"></label>
+      <button type="button" class="link plain" (click)="showPassword = !showPassword">{{ showPassword ? 'Hide' : 'Show' }} password</button>
 
-      <p *ngIf="error" class="error-msg">
-        <ion-icon name="alert-circle-outline"></ion-icon>
-        {{ error }}
-      </p>
-
-      <ion-button expand="block" (click)="login()" [disabled]="!username || !password" class="auth-btn" shape="round">
-        <ion-icon name="log-in-outline" slot="start"></ion-icon>
-        Log In
-      </ion-button>
-
-      <div class="auth-divider">
-        <span>or</span>
-      </div>
-
-      <ion-button expand="block" fill="outline" routerLink="/register" shape="round">
-        Create an account
-      </ion-button>
-    </div>
+      @if (error()) {
+        <div class="notice warn" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div>
+      }
+      <button type="submit" class="btn wide" [disabled]="!username || !password || busy()">Log in</button>
+    </form>
+    <p class="muted auth-foot">New here? <button class="link" routerLink="/register">Create an account</button></p>
   </div>
 </ion-content>

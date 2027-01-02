@@ -116,84 +116,61 @@ def drink_log_view(request):
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
+def _ai_recovery_tips(person, drinks, hours_since):
+    from nutriscan.ai_service import ask_ai_json
+    data = ask_ai_json(f"""Someone drank {drinks} about {round(hours_since)} hours ago. Give 4 short tips for food, drink and rest now.
+
+About them:
+{person.describe()}
+
+Rules:
+- Practical and specific. Plain words, no jokes, no blame.
+- Never mention medicine, supplements, driving, or how much is safe to drink.
+
+Return only JSON: {{"tips": [{{"icon": "one emoji", "title": "at most 4 words", "detail": "one sentence"}}]}}""",
+                       max_tokens=600)
+    tips = data.get('tips') if isinstance(data, dict) else data
+    return [{'icon': str(t.get('icon') or '')[:8], 'title': str(t['title'])[:60], 'detail': str(t['detail'])[:240]}
+            for t in (tips if isinstance(tips, list) else [])
+            if isinstance(t, dict) and t.get('title') and t.get('detail')][:5]
+
+
 @api_view(['GET'])
 def recovery_tips(request):
+    from nutriscan.ai_service import AiUnavailable, count_ai_use
+    from nutriscan.food_safety import is_safe
+    from nutriscan.person import Person
+
     cutoff = timezone.now() - timedelta(hours=24)
-    recent = DrinkLog.objects.filter(user=request.user, logged_at__gte=cutoff)
-    if not recent.exists():
+    recent = list(DrinkLog.objects.filter(user=request.user, logged_at__gte=cutoff))
+    if not recent:
         return Response({'active': False, 'tips': []})
 
     total_drinks = sum(d.quantity for d in recent)
-    drink_types = list(recent.values_list('drink_type', flat=True).distinct())
-    hours_since = (timezone.now() - recent.first().logged_at).total_seconds() / 3600
+    hours_since = (timezone.now() - recent[0].logged_at).total_seconds() / 3600
+    person = Person(request.user)
 
-    profile = UserProfile.objects.filter(user=request.user).first()
-    bmi = profile.bmi if profile else None
-    weight = profile.weight_kg if profile else None
-    health = []
-    if profile:
-        if profile.has_diabetes: health.append(f'diabetes ({profile.diabetes_type or "unspecified"})')
-        if profile.has_hypertension: health.append('hypertension')
-        if profile.has_cholesterol: health.append('high cholesterol')
-        if profile.smokes: health.append(f'smoker ({profile.smoking_frequency or "unknown frequency"})')
-
-    # Try AI-powered tips
-    import json, requests
-    from django.conf import settings
-    from nutriscan.ai_service import call_cloudflare_ai_json
-    drink_summary = ', '.join(f"{d.quantity}x {d.get_drink_type_display()}" for d in recent)
-    prompt = f"""You are a health recovery advisor. A user drank alcohol recently. Give personalized recovery tips as JSON.
-
-User info:
-- BMI: {bmi or 'unknown'}
-- Weight: {weight or 'unknown'} kg
-- Health conditions: {', '.join(health) or 'None'}
-- Drinks in last 24h: {drink_summary} (total: {total_drinks} drinks)
-- Hours since last drink: {round(hours_since, 1)}
-- Drink types: {', '.join(drink_types)}
-
-Give 5-7 practical, specific tips personalized to their body and health. For diabetics, warn about blood sugar. For hypertension, warn about blood pressure. Consider their BMI and weight for hydration needs.
-
-Return ONLY valid JSON, no other text:
-[
-  {{"icon": "emoji", "title": "short title", "detail": "1-2 sentence actionable tip", "priority": "high|medium|low"}}
-]"""
-
-    ai_tips = None
-    if settings.AI_PROVIDER == 'cloudflare' and settings.CLOUDFLARE_API_TOKEN:
-        ai_tips = call_cloudflare_ai_json(prompt)
-    else:
+    # One answer for each new drink, not for each visit
+    cache_key = f'recovery_{request.user.pk}_{recent[0].pk}'
+    tips = django_cache.get(cache_key)
+    if tips is None:
+        drinks = ', '.join(f'{d.quantity} {d.get_drink_type_display()}' for d in recent)
         try:
-            resp = requests.post(
-                f"{settings.OLLAMA_URL}/api/generate",
-                json={'model': settings.OLLAMA_MODEL, 'prompt': prompt, 'stream': False, 'format': 'json'},
-                timeout=30,
-            )
-            if resp.status_code == 200:
-                ai_tips = json.loads(resp.json().get('response', '[]'))
-        except Exception:
-            pass
+            count_ai_use(request.user, 'recovery')
+            tips = _ai_recovery_tips(person, drinks, hours_since)
+        except AiUnavailable:
+            tips = []
+        django_cache.set(cache_key, tips, 86400 if tips else 600)
 
-    if isinstance(ai_tips, list) and len(ai_tips) > 0:
-        return Response({
-            'active': True, 'total_drinks': total_drinks,
-            'hours_since_last': round(hours_since, 1),
-            'drink_types': drink_types, 'tips': ai_tips, 'ai_powered': True,
-            'disclaimer': 'AI-generated wellness tips. Not medical advice.',
-        })
-
-    # Fallback: basic hardcoded tips
-    water_glasses = max(2, total_drinks * 2)
-    tips = [
-        {'icon': '💧', 'title': 'Hydrate', 'detail': f'Drink at least {water_glasses} glasses of water. Alcohol dehydrates your body.', 'priority': 'high'},
-        {'icon': '🥬', 'title': 'Support Your Liver', 'detail': 'Eat broccoli, kale, garlic, or turmeric to aid liver recovery.', 'priority': 'medium'},
-        {'icon': '🥚', 'title': 'B-Vitamins & Protein', 'detail': 'Eggs, lean meat, or legumes replenish B-vitamins depleted by alcohol.', 'priority': 'medium'},
-        {'icon': '🍲', 'title': 'Eat a Light Meal', 'detail': 'Soup, oatmeal, or toast with honey — easy on the stomach.', 'priority': 'low'},
-        {'icon': '☕', 'title': 'Limit Caffeine', 'detail': 'Coffee dehydrates further. Have just one cup with plenty of water.', 'priority': 'low'},
-    ]
-
+    ai_powered = bool(tips)
+    tips = (tips or []) + ([] if ai_powered else [
+        {'icon': '💧', 'title': 'Drink water', 'detail': 'A glass now and one before bed. Alcohol dries you out.'},
+        {'icon': '🍌', 'title': 'Eat something light', 'detail': 'A banana, soup or rice is easy on the stomach.'},
+        {'icon': '🥚', 'title': 'Protein in the morning', 'detail': 'Eggs or lentils keep you going for longer.'},
+        {'icon': '😴', 'title': 'Sleep in', 'detail': 'Sleep after drinking is lighter, so give yourself more of it.'},
+    ])
+    tips = [t for t in tips if is_safe(f"{t['title']} {t['detail']}", person.allergies, person.restrictions)]
     return Response({
-        'active': True, 'total_drinks': total_drinks,
-        'hours_since_last': round(hours_since, 1),
-        'drink_types': drink_types, 'tips': tips, 'ai_powered': False,
+        'active': True, 'total_drinks': total_drinks, 'hours_since_last': round(hours_since, 1),
+        'tips': tips, 'ai_powered': ai_powered,
     })

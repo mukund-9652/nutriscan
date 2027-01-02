@@ -1,0 +1,35 @@
+# Render Blueprint. The database is not here: Render deletes its free ones after 30 days, so Neon holds it.
+# If Render gives the service another address, change apiUrl in frontend/src/environments/environment.android.ts.
+services:
+  - type: web
+    name: mukund-nutriscan-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # One worker, because login limits are counted in its memory. Threads, because AI answers are slow.
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      gunicorn nutriscan.wsgi --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /api/csrf/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.18
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: AI_PROVIDER
+        value: cloudflare
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      # The page inside the Android app
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://localhost
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://localhost

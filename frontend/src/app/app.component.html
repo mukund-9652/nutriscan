@@ -1,3 +1,10 @@
 <ion-app>
   <ion-router-outlet></ion-router-outlet>
+  @if (ui.waking()) {
+    <div class="waking" role="status">
+      <span class="logo"><ion-icon name="nutrition-outline"></ion-icon></span>
+      <h2>Waking up NutriScan</h2>
+      <p class="muted">This can take a minute after a quiet spell.</p>
+    </div>
+  }
 </ion-app>

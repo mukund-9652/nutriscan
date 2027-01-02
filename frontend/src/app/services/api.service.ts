@@ -1,6 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
+import { isoDay } from '../dates';
+import {
+  Category, Day, Food, Grocery, Meal, MealType, PantryItem, Plan, Product, Profile, Recovery, Slot, Targets, Today,
+} from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -8,54 +12,57 @@ export class ApiService {
 
   constructor(private http: HttpClient) {}
 
-  fetchCsrf() { return this.http.get(`${this.url}/csrf/`, { withCredentials: true }); }
+  private get<T>(path: string) { return this.http.get<T>(this.url + path, { withCredentials: true }); }
+  private post<T>(path: string, data: object = {}) { return this.http.post<T>(this.url + path, data, { withCredentials: true }); }
+  private put<T>(path: string, data: object = {}) { return this.http.put<T>(this.url + path, data, { withCredentials: true }); }
+  private delete(path: string) { return this.http.delete<void>(this.url + path, { withCredentials: true }); }
 
-  // Auth
-  register(data: any) { return this.http.post(`${this.url}/auth/register/`, data, { withCredentials: true }); }
-  login(data: any) { return this.http.post(`${this.url}/auth/login/`, data, { withCredentials: true }); }
-  logout() { return this.http.post(`${this.url}/auth/logout/`, {}, { withCredentials: true }); }
-  me() { return this.http.get<any>(`${this.url}/auth/me/`, { withCredentials: true }); }
+  // Account
+  register(data: object) { return this.post('/auth/register/', data); }
+  login(data: object) { return this.post('/auth/login/', data); }
+  logout() { return this.post('/auth/logout/'); }
+  me() { return this.get<{ username: string }>('/auth/me/'); }
 
   // Profile
-  getProfile() { return this.http.get<any>(`${this.url}/auth/profile/`, { withCredentials: true }); }
-  updateProfile(data: any) { return this.http.put<any>(`${this.url}/auth/profile/`, data, { withCredentials: true }); }
-  getAllergies() { return this.http.get<any[]>(`${this.url}/auth/profile/allergies/`, { withCredentials: true }); }
-  addAllergy(data: any) { return this.http.post(`${this.url}/auth/profile/allergies/`, data, { withCredentials: true }); }
-  deleteAllergy(id: number) { return this.http.delete(`${this.url}/auth/profile/allergies/${id}/`, { withCredentials: true }); }
-  getRestrictions() { return this.http.get<any[]>(`${this.url}/auth/profile/restrictions/`, { withCredentials: true }); }
-  addRestriction(data: any) { return this.http.post(`${this.url}/auth/profile/restrictions/`, data, { withCredentials: true }); }
-  deleteRestriction(id: number) { return this.http.delete(`${this.url}/auth/profile/restrictions/${id}/`, { withCredentials: true }); }
+  getProfile() { return this.get<Profile>('/auth/profile/'); }
+  updateProfile(changes: Partial<Profile>) { return this.put<Profile>('/auth/profile/', changes); }
+  getAllergies() { return this.get<{ id: number; allergen: string }[]>('/auth/profile/allergies/'); }
+  addAllergy(allergen: string) { return this.post<{ id: number; allergen: string }>('/auth/profile/allergies/', { allergen }); }
+  deleteAllergy(id: number) { return this.delete(`/auth/profile/allergies/${id}/`); }
+  getRestrictions() { return this.get<{ id: number; restriction: string }[]>('/auth/profile/restrictions/'); }
+  addRestriction(restriction: string) { return this.post<{ id: number; restriction: string }>('/auth/profile/restrictions/', { restriction }); }
+  deleteRestriction(id: number) { return this.delete(`/auth/profile/restrictions/${id}/`); }
 
   // Products
-  scanProduct(barcode: string) { return this.http.get<any>(`${this.url}/products/scan/${barcode}/`, { withCredentials: true }); }
-  searchProducts(q: string) { return this.http.get<any[]>(`${this.url}/products/search/?q=${q}`, { withCredentials: true }); }
+  scanProduct(barcode: string) { return this.get<Product>(`/products/scan/${encodeURIComponent(barcode)}/`); }
 
   // Pantry
-  getPantry() { return this.http.get<any[]>(`${this.url}/pantry/`, { withCredentials: true }); }
-  addPantryItem(data: any) { return this.http.post(`${this.url}/pantry/`, data, { withCredentials: true }); }
-  updatePantryItem(id: number, data: any) { return this.http.put(`${this.url}/pantry/${id}/`, data, { withCredentials: true }); }
-  deletePantryItem(id: number) { return this.http.delete(`${this.url}/pantry/${id}/`, { withCredentials: true }); }
-  getExpiringItems() { return this.http.get<any[]>(`${this.url}/pantry/expiring/`, { withCredentials: true }); }
-  getCategories() { return this.http.get<any[]>(`${this.url}/pantry/categories/`, { withCredentials: true }); }
+  getPantry() { return this.get<PantryItem[]>('/pantry/'); }
+  addPantryItem(item: Partial<PantryItem>) { return this.post<PantryItem>('/pantry/', item); }
+  updatePantryItem(id: number, item: Partial<PantryItem>) { return this.put<PantryItem>(`/pantry/${id}/`, item); }
+  deletePantryItem(id: number) { return this.delete(`/pantry/${id}/`); }
+  getCategories() { return this.get<Category[]>('/pantry/categories/'); }
 
-  // Planner
-  generatePlan() { return this.http.post<any>(`${this.url}/planner/generate/`, {}, { withCredentials: true }); }
-  getPlans() { return this.http.get<any[]>(`${this.url}/planner/plans/`, { withCredentials: true }); }
-  getPlan(id: number) { return this.http.get<any>(`${this.url}/planner/plans/${id}/`, { withCredentials: true }); }
-  getGroceryList(planId: number) { return this.http.get<any[]>(`${this.url}/planner/plans/${planId}/grocery-list/`, { withCredentials: true }); }
-  toggleGrocery(id: number) { return this.http.put(`${this.url}/planner/grocery/${id}/toggle/`, {}, { withCredentials: true }); }
+  // Plan
+  generatePlan() { return this.post<Plan>('/planner/generate/', { date: isoDay() }); }
+  getPlans() { return this.get<{ id: number; week_start: string }[]>('/planner/plans/'); }
+  getPlan(id: number) { return this.get<Plan>(`/planner/plans/${id}/`); }
+  swapMeal(planId: number, day: number, slot: Slot) { return this.post<Plan>(`/planner/plans/${planId}/swap/`, { day, slot, date: isoDay() }); }
+  suggestMeals(meal_type: MealType) { return this.post<{ ideas: Food[] }>('/planner/suggest/', { meal_type, date: isoDay() }); }
+  getGroceryList(planId: number) { return this.get<Grocery[]>(`/planner/plans/${planId}/grocery-list/`); }
+  toggleGrocery(id: number) { return this.put<Grocery>(`/planner/grocery/${id}/toggle/`); }
 
-  // Dashboard
-  logNutrition(data: any) { return this.http.post(`${this.url}/dashboard/log/`, data, { withCredentials: true }); }
-  updateMeal(id: number, data: any) { return this.http.put(`${this.url}/dashboard/log/${id}/`, data, { withCredentials: true }); }
-  deleteMeal(id: number) { return this.http.delete(`${this.url}/dashboard/log/${id}/`, { withCredentials: true }); }
-  getTodaySummary() { return this.http.get<any>(`${this.url}/dashboard/today/`, { withCredentials: true }); }
-  getWeekSummary() { return this.http.get<any[]>(`${this.url}/dashboard/week/`, { withCredentials: true }); }
-  getDailyTargets() { return this.http.get<any>(`${this.url}/dashboard/targets/`, { withCredentials: true }); }
-  estimateNutrition(description: string) { return this.http.post<any>(`${this.url}/dashboard/estimate/`, { description }, { withCredentials: true }); }
+  // Food eaten
+  logMeals(meals: Omit<Meal, 'id'>[]) { return this.post<Meal[]>('/dashboard/log/', meals); }
+  updateMeal(id: number, meal: Partial<Meal>) { return this.put<Meal>(`/dashboard/log/${id}/`, meal); }
+  deleteMeal(id: number) { return this.delete(`/dashboard/log/${id}/`); }
+  getToday() { return this.get<Today>(`/dashboard/today/?date=${isoDay()}`); }
+  getWeek() { return this.get<Day[]>(`/dashboard/week/?date=${isoDay()}`); }
+  getTargets() { return this.get<Targets>('/dashboard/targets/'); }
+  getRecentFoods() { return this.get<Meal[]>('/dashboard/recent/'); }
+  estimate(what: { description?: string; image?: string }) { return this.post<{ items: Food[]; source: string }>('/dashboard/estimate/', what); }
 
-  // Drinks & Recovery
-  logDrink(data: any) { return this.http.post(`${this.url}/auth/drinks/`, data, { withCredentials: true }); }
-  getDrinkLogs() { return this.http.get<any[]>(`${this.url}/auth/drinks/`, { withCredentials: true }); }
-  getRecoveryTips() { return this.http.get<any>(`${this.url}/auth/drinks/recovery/`, { withCredentials: true }); }
+  // Drinks
+  logDrink(drink_type: string, quantity: number) { return this.post('/auth/drinks/', { drink_type, quantity }); }
+  getRecovery() { return this.get<Recovery>('/auth/drinks/recovery/'); }
 }

@@ -3,14 +3,18 @@ from .models import MealPlan, MealPlanDay, GroceryItem
 
 
 class MealPlanDaySerializer(serializers.ModelSerializer):
+    date = serializers.SerializerMethodField()
     day_name = serializers.SerializerMethodField()
 
     class Meta:
         model = MealPlanDay
-        fields = ['id', 'day', 'day_name', 'breakfast', 'lunch', 'dinner', 'snacks']
+        fields = ['id', 'day', 'date', 'day_name', 'breakfast', 'lunch', 'dinner', 'snacks']
+
+    def get_date(self, obj):
+        return obj.date
 
     def get_day_name(self, obj):
-        return MealPlanDay.DAY_NAMES[obj.day]
+        return obj.date.strftime('%A')
 
 
 class GroceryItemSerializer(serializers.ModelSerializer):

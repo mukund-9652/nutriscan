@@ -1,0 +1,11 @@
+.amount { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 10px; margin: 10px 0 12px; }
+.amount input { text-align: center; font-weight: 700; }
+.top { margin-top: 10px; }
+.date { margin-top: 14px; }
+.delete { margin-top: 24px; }
+
+.foot {
+  padding: 12px 20px calc(var(--ion-safe-area-bottom, 0px) + 16px);
+  border-top: 1px solid var(--line);
+  background: var(--page);
+}

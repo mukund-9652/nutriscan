@@ -1,0 +1,54 @@
+<ion-content>
+  <div class="page-head">
+    <h1>{{ item.id ? 'Change item' : 'Add to pantry' }}</h1>
+    <button class="icon-btn" aria-label="Close" (click)="close()"><ion-icon name="close"></ion-icon></button>
+  </div>
+
+  @if (item.product) {
+    <p class="row-title">{{ name }}</p>
+  } @else {
+    <label class="field"><span>Name</span>
+      <input maxlength="200" placeholder="Spinach" [(ngModel)]="name" (ngModelChange)="nameChanged()">
+    </label>
+  }
+
+  <div class="section">
+    <h2>How much?</h2>
+    <div class="amount">
+      <button class="icon-btn" aria-label="Less" [disabled]="quantity <= 1" (click)="changeQuantity(-1)"><ion-icon name="remove"></ion-icon></button>
+      <div class="field"><input type="number" inputmode="decimal" min="0" aria-label="Amount" [(ngModel)]="quantity"></div>
+      <button class="icon-btn" aria-label="More" (click)="changeQuantity(1)"><ion-icon name="add"></ion-icon></button>
+    </div>
+    <div class="chips">
+      @for (u of units; track u) {
+        <button class="chip" [class.on]="unit === u" [attr.aria-pressed]="unit === u" (click)="unit = u">{{ u }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Use it within</h2>
+    <div class="chips top">
+      @for (d of dates; track d.value) {
+        <button class="chip" [class.on]="expiry === d.value" [attr.aria-pressed]="expiry === d.value" (click)="expiry = expiry === d.value ? '' : d.value">{{ d.label }}</button>
+      }
+    </div>
+    <label class="field date"><span>Or the date on the pack</span><input type="date" [(ngModel)]="expiry"></label>
+  </div>
+
+  <div class="section">
+    <h2>Kind of food</h2>
+    <div class="chips top">
+      @for (c of categories(); track c.value) {
+        <button class="chip" [class.on]="category === c.value" [attr.aria-pressed]="category === c.value" (click)="pickCategory(c.value)">{{ c.emoji }} {{ c.label }}</button>
+      }
+    </div>
+  </div>
+
+  @if (item.id) {
+    <button class="link red delete" (click)="delete()"><ion-icon name="trash-outline"></ion-icon>Delete from pantry</button>
+  }
+</ion-content>
+<div class="foot">
+  <button class="btn wide" [disabled]="!name.trim() || saving()" (click)="save()">{{ item.id ? 'Save' : 'Add to pantry' }}</button>
+</div>

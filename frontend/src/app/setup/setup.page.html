@@ -1,0 +1,49 @@
+<ion-content>
+  <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="2" [attr.aria-valuenow]="step()">
+    <span class="on"></span><span [class.on]="step() === 2"></span>
+  </div>
+
+  @if (step() === 1) {
+    <h1>What should never be on your plate?</h1>
+    <p class="muted intro">Leave this empty if nothing applies.</p>
+    <app-food-rules></app-food-rules>
+  } @else {
+    <h1>About you</h1>
+    <p class="muted intro">This works out your calories for a day. You can skip it and add it later.</p>
+
+    <div class="stack">
+      <div class="switch" role="group" aria-label="Gender">
+        @for (g of genders; track g.value) {
+          <button [class.on]="profile.gender === g.value" [attr.aria-pressed]="profile.gender === g.value" (click)="profile.gender = g.value">{{ g.label }}</button>
+        }
+      </div>
+      <div class="three">
+        <label class="field"><span>Age</span><input type="number" inputmode="numeric" min="1" max="120" [(ngModel)]="profile.age"></label>
+        <label class="field"><span>Height (cm)</span><input type="number" inputmode="decimal" min="50" max="250" [(ngModel)]="profile.height_cm"></label>
+        <label class="field"><span>Weight (kg)</span><input type="number" inputmode="decimal" min="20" max="400" [(ngModel)]="profile.weight_kg"></label>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>My goal</h2>
+      <div class="chips gap">
+        @for (g of goals; track g.value) {
+          <button class="chip" [class.on]="profile.goal === g.value" [attr.aria-pressed]="profile.goal === g.value" (click)="profile.goal = g.value">{{ g.label }}</button>
+        }
+      </div>
+    </div>
+    <div class="section">
+      <h2>My days are</h2>
+      <div class="chips gap">
+        @for (a of activity; track a.value) {
+          <button class="chip" [class.on]="profile.activity_level === a.value" [attr.aria-pressed]="profile.activity_level === a.value" (click)="profile.activity_level = a.value">{{ a.label }}</button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="actions">
+    <button class="btn wide" [disabled]="busy()" (click)="next()">{{ step() === 1 ? 'Continue' : 'Start' }}</button>
+    @if (step() === 2) { <button class="link plain" (click)="finish()">Skip for now</button> }
+  </div>
+</ion-content>

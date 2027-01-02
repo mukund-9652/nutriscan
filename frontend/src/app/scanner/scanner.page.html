@@ -1,121 +1,74 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>Scan & Discover</ion-title>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content>
-  <!-- Camera Scanner -->
-  <div class="scanner-section">
-    <div class="camera-wrapper" *ngIf="showCamera">
-      <div id="barcode-reader"></div>
-      <ion-button fill="clear" class="close-cam-btn" (click)="stopCamera()">
-        <ion-icon name="close-outline"></ion-icon>
-      </ion-button>
-    </div>
+  <div class="page-head"><h1>Scan</h1></div>
 
-    <div class="scan-input-card">
-      <ion-button *ngIf="!showCamera" expand="block" (click)="startCamera()" shape="round" class="scan-btn camera-btn">
-        <ion-icon name="camera-outline" slot="start"></ion-icon>
-        Scan with Camera
-      </ion-button>
+  @if (camera()) {
+    <div class="camera"><div id="reader"></div></div>
+    <p class="muted small hint">Hold the barcode inside the frame.</p>
+    <button class="btn quiet wide" (click)="stop()">Cancel</button>
+  } @else {
+    @if (error()) { <div class="notice warn first" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div> }
 
-      <div class="divider-row">
-        <div class="divider-line"></div>
-        <span class="divider-text">or enter manually</span>
-        <div class="divider-line"></div>
+    @if (loading()) {
+      <div class="working" role="status"><ion-spinner name="crescent"></ion-spinner><h2>Looking it up</h2></div>
+    } @else if (product(); as p) {
+      <div class="product">
+        @if (p.image_url) { <img [src]="p.image_url" [alt]="p.name"> }
+        <div class="grow"><h2>{{ p.name }}</h2><p class="muted small">{{ p.brand }}</p></div>
       </div>
 
-      <div class="barcode-input-wrap">
-        <ion-input label="Barcode" labelPlacement="floating" [(ngModel)]="barcode"
-                   placeholder="Enter barcode number" (keyup.enter)="scan()" class="barcode-input"></ion-input>
-      </div>
-      <ion-button expand="block" (click)="scan()" [disabled]="!barcode || loading" shape="round" class="scan-btn lookup-btn">
-        <ion-icon name="search-outline" slot="start"></ion-icon>
-        Look Up Product
-      </ion-button>
-
-      <ion-button *ngIf="!showCamera" expand="block" fill="clear" (click)="scanFromGallery()" class="gallery-btn">
-        <ion-icon name="images-outline" slot="start"></ion-icon>
-        Scan from Photo
-      </ion-button>
-    </div>
-  </div>
-
-  <div *ngIf="loading" class="loading-state">
-    <ion-spinner name="crescent"></ion-spinner>
-    <p>Looking up product...</p>
-  </div>
-
-  <ion-text color="danger" *ngIf="error">
-    <div class="error-banner">
-      <ion-icon name="alert-circle-outline"></ion-icon>
-      {{ error }}
-    </div>
-  </ion-text>
-
-  <ion-card *ngIf="product" class="product-card">
-    <div class="product-image-wrap" *ngIf="product.image_url">
-      <img [src]="product.image_url" alt="Product image">
-    </div>
-    <ion-card-header>
-      <ion-card-title>{{ product.name }}</ion-card-title>
-      <ion-card-subtitle>{{ product.brand }}</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="verdict-badge" [class.good]="product.verdict?.verdict === 'good'"
-           [class.bad]="product.verdict?.verdict !== 'good'">
-        <ion-icon [name]="product.verdict?.verdict === 'good' ? 'checkmark-circle' : 'close-circle'"></ion-icon>
-        {{ product.verdict?.verdict === 'good' ? 'Good for you' : 'Not recommended' }}
+      <div class="verdict" [class]="p.verdict.verdict">
+        <h2><ion-icon [name]="verdicts[p.verdict.verdict].icon"></ion-icon>{{ verdicts[p.verdict.verdict].title }}</h2>
+        @if (p.verdict.warnings.length || p.verdict.good_points.length) {
+          <ul>
+            @for (w of p.verdict.warnings; track w) { <li>{{ w }}</li> }
+            @for (g of p.verdict.good_points; track g) { <li>{{ g }}</li> }
+          </ul>
+        }
       </div>
 
-      <div *ngIf="product.verdict?.warnings?.length" class="verdict-list warnings">
-        <div *ngFor="let w of product.verdict.warnings" class="verdict-item">
-          <ion-icon name="warning" color="danger"></ion-icon>
-          <span>{{ w }}</span>
+      <div class="card values">
+        <div class="portion">
+          <span class="grow row-title">Portion</span>
+          <div class="stepper">
+            <button class="icon-btn" aria-label="Less" (click)="changeGrams(-10)"><ion-icon name="remove"></ion-icon></button>
+            <span>{{ grams }} g</span>
+            <button class="icon-btn" aria-label="More" (click)="changeGrams(10)"><ion-icon name="add"></ion-icon></button>
+          </div>
+        </div>
+        <div class="numbers num">
+          <div><strong>{{ calories(p) }}</strong><span>kcal</span></div>
+          <div><strong>{{ p.protein * grams / 100 | number: '1.0-1' }} g</strong><span>Protein</span></div>
+          <div><strong>{{ p.carbs * grams / 100 | number: '1.0-1' }} g</strong><span>Carbs</span></div>
+          <div><strong>{{ p.fat * grams / 100 | number: '1.0-1' }} g</strong><span>Fat</span></div>
         </div>
       </div>
 
-      <div *ngIf="product.verdict?.good_points?.length" class="verdict-list good-points">
-        <div *ngFor="let g of product.verdict.good_points" class="verdict-item">
-          <ion-icon name="checkmark-circle" color="success"></ion-icon>
-          <span>{{ g }}</span>
-        </div>
+      <div class="actions">
+        <button class="btn wide" (click)="eat(p)">I ate this</button>
+        <button class="btn quiet wide" (click)="keep(p)">Put in pantry</button>
+        <button class="link" (click)="start()">Scan another</button>
       </div>
+      <p class="muted small">Data from Open Food Facts, which anyone can edit. With an allergy, always read the pack too.</p>
+    } @else {
+      @if (notFound()) {
+        <div class="empty">
+          <div class="picture">🔍</div>
+          <h2>This one isn't listed yet</h2>
+          <p>Nobody has added {{ barcode }} to Open Food Facts. Describe it or take a photo instead.</p>
+          <button class="btn" (click)="describeInstead()">Describe it</button>
+        </div>
+      } @else {
+        <p class="muted intro">See if a packaged food fits your allergies, your diet and your health.</p>
+      }
+      <button class="btn wide" [class.quiet]="notFound()" (click)="start()"><ion-icon name="barcode-outline"></ion-icon>Scan a barcode</button>
+      <button class="btn quiet wide second" (click)="fromPhoto()"><ion-icon name="image-outline"></ion-icon>Use a picture</button>
 
-      <div class="nutrition-grid">
-        <div class="nutrition-item">
-          <span class="nutrition-value">{{ product.calories }}</span>
-          <span class="nutrition-label">kcal</span>
-        </div>
-        <div class="nutrition-item">
-          <span class="nutrition-value">{{ product.protein }}g</span>
-          <span class="nutrition-label">Protein</span>
-        </div>
-        <div class="nutrition-item">
-          <span class="nutrition-value">{{ product.carbs }}g</span>
-          <span class="nutrition-label">Carbs</span>
-        </div>
-        <div class="nutrition-item">
-          <span class="nutrition-value">{{ product.fat }}g</span>
-          <span class="nutrition-label">Fat</span>
-        </div>
-        <div class="nutrition-item">
-          <span class="nutrition-value">{{ product.sugar }}g</span>
-          <span class="nutrition-label">Sugar</span>
-        </div>
-        <div class="nutrition-item">
-          <span class="nutrition-value">{{ product.fiber }}g</span>
-          <span class="nutrition-label">Fiber</span>
-        </div>
-      </div>
-
-      <ion-button expand="block" (click)="addToPantry()" [disabled]="product._addedToPantry"
-                   shape="round" class="add-pantry-btn" [class.added]="product._addedToPantry">
-        <ion-icon [name]="product._addedToPantry ? 'checkmark-outline' : 'add-outline'" slot="start"></ion-icon>
-        {{ product._addedToPantry ? 'Added to Pantry' : 'Add to Pantry' }}
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-  <div id="barcode-reader-hidden" style="display:none"></div>
+      <form class="type" (ngSubmit)="lookUp()">
+        <label class="field"><span>Or type the number under the barcode</span>
+          <input name="barcode" inputmode="numeric" maxlength="20" placeholder="8901234567890" [(ngModel)]="barcode"></label>
+        <button type="submit" class="btn quiet" [disabled]="!barcode.trim()">Look up</button>
+      </form>
+    }
+  }
+  <div id="photo-reader" hidden></div>
 </ion-content>

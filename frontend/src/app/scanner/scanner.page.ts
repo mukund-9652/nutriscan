@@ -1,98 +1,135 @@
-import { Component, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { ApiService } from '../services/api.service';
-import { PermissionsService } from '../services/permissions.service';
+import { Component, OnDestroy, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import { Html5Qrcode } from 'html5-qrcode';
+import { mealForNow } from '../dates';
+import { Food, Product } from '../models';
+import { ApiService } from '../services/api.service';
+import { UiService } from '../services/ui.service';
+import { FoodSheetComponent } from '../shared/food-sheet.component';
+import { PantrySheetComponent } from '../shared/pantry-sheet.component';
+import { pickPhoto } from '../shared/photo';
 
-@Component({
-  selector: 'app-scanner',
-  templateUrl: './scanner.page.html',
-  styleUrls: ['./scanner.page.scss'],
-  standalone: false,
-})
+const VERDICTS = {
+  avoid: { title: 'Not for you', icon: 'close-circle' },
+  unknown: { title: "Can't tell. Read the pack", icon: 'help-circle' },
+  caution: { title: 'Fine now and then', icon: 'alert-circle' },
+  ok: { title: 'Fits you well', icon: 'checkmark-circle' },
+};
+
+@Component({ selector: 'app-scanner', templateUrl: './scanner.page.html', styleUrls: ['./scanner.page.scss'], standalone: false })
 export class ScannerPage implements OnDestroy {
+  readonly verdicts = VERDICTS;
+  readonly product = signal<Product | null>(null);
+  readonly loading = signal(false);
+  readonly camera = signal(false);
+  readonly error = signal('');
+  readonly notFound = signal(false);
   barcode = '';
-  product: any = null;
-  loading = false;
-  error = '';
-  showCamera = false;
-  private html5Qrcode: Html5Qrcode | null = null;
+  grams = 100;
+  private reader: Html5Qrcode | null = null;
+  private opened: string | null = null;
 
-  constructor(private api: ApiService, private permissions: PermissionsService, private cdr: ChangeDetectorRef) {}
+  constructor(private api: ApiService, private ui: UiService, private route: ActivatedRoute) {}
 
-  async startCamera() {
-    const granted = await this.permissions.requestCamera();
-    if (!granted) return;
+  ionViewDidEnter() {
+    // Each tap on "Barcode" has its own number, so coming back to this tab doesn't open the camera again
+    const at = this.route.snapshot.queryParamMap.get('at');
+    if (at && at !== this.opened) { this.opened = at; this.start(); }
+  }
+  ionViewWillLeave() { this.stop(); }
+  ngOnDestroy() { this.stop(); }
 
-    this.showCamera = true;
-    this.error = '';
-    this.cdr.detectChanges();
-
+  async start() {
+    this.product.set(null);
+    this.error.set('');
+    this.notFound.set(false);
+    if (Capacitor.isNativePlatform() && await this.scanWithPhone()) return;
+    this.camera.set(true);
     setTimeout(async () => {
       try {
-        this.html5Qrcode = new Html5Qrcode('barcode-reader');
-        await this.html5Qrcode.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 280, height: 150 } },
-          (decodedText) => {
-            this.barcode = decodedText;
-            this.stopCamera();
-            this.scan();
-          },
-          () => {}
-        );
+        this.reader = new Html5Qrcode('reader');
+        await this.reader.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 270, height: 140 } },
+          code => { this.stop(); this.lookUp(code); }, () => {});
       } catch {
-        this.error = 'Camera access denied. Please allow camera permissions or enter barcode manually.';
-        this.showCamera = false;
-        this.cdr.detectChanges();
+        this.reader = null;
+        this.camera.set(false);
+        this.error.set("The camera can't be used. Allow it in your settings, or type the number under the barcode.");
       }
-    }, 100);
+    }, 50);
   }
 
-  async stopCamera() {
-    if (this.html5Qrcode) {
-      try { await this.html5Qrcode.stop(); } catch {}
-      this.html5Qrcode = null;
-    }
-    this.showCamera = false;
-    this.cdr.markForCheck();
-  }
-
-  scan() {
-    if (!this.barcode) return;
-    this.loading = true;
-    this.error = '';
-    this.product = null;
-    this.cdr.detectChanges();
-    this.api.scanProduct(this.barcode).subscribe({
-      next: (data) => { this.product = data; this.loading = false; this.cdr.detectChanges(); },
-      error: () => { this.error = 'Product not found. Try a different barcode.'; this.loading = false; this.cdr.detectChanges(); },
-    });
-  }
-
-  async scanFromGallery() {
-    const file = await this.permissions.pickImageFromGallery();
-    if (!file) return;
-    this.error = '';
+  /** Google's own scanner, which needs no camera permission. False if this phone doesn't have it. */
+  private async scanWithPhone(): Promise<boolean> {
     try {
-      const scanner = new Html5Qrcode('barcode-reader-hidden');
-      const result = await scanner.scanFile(file, true);
-      this.barcode = result;
-      scanner.clear();
-      this.scan();
-    } catch {
-      this.error = 'No barcode found in the image. Try a clearer photo.';
-      this.cdr.detectChanges();
+      const { available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+      if (!available) { BarcodeScanner.installGoogleBarcodeScannerModule().catch(() => {}); return false; }
+      const { barcodes } = await BarcodeScanner.scan({
+        formats: [BarcodeFormat.Ean13, BarcodeFormat.Ean8, BarcodeFormat.UpcA, BarcodeFormat.UpcE],
+      });
+      if (barcodes[0]?.rawValue) this.lookUp(barcodes[0].rawValue);
+      return true;
+    } catch (e) {
+      return /cancel/i.test(String((e as Error)?.message));
     }
   }
 
-  addToPantry() {
-    if (!this.product) return;
-    this.api.addPantryItem({ product: this.product.id, category: 'other', quantity: 1, unit: 'item' }).subscribe({
-      next: () => { this.product._addedToPantry = true; this.cdr.detectChanges(); },
+  async stop() {
+    const reader = this.reader;
+    this.reader = null;
+    this.camera.set(false);
+    try { await reader?.stop(); } catch { /* it was already stopped */ }
+  }
+
+  async fromPhoto() {
+    const file = await pickPhoto(false);
+    if (!file) return;
+    try {
+      this.lookUp(await new Html5Qrcode('photo-reader').scanFile(file, false));
+    } catch {
+      this.error.set('No barcode found in that picture. Try a sharper one.');
+    }
+  }
+
+  lookUp(code = this.barcode) {
+    this.barcode = code.trim();
+    if (!this.barcode) return;
+    this.product.set(null);
+    this.error.set('');
+    this.notFound.set(false);
+    this.loading.set(true);
+    this.api.scanProduct(this.barcode).subscribe({
+      next: product => {
+        this.grams = product.serving_grams || 100;
+        this.product.set(product);
+        this.loading.set(false);
+      },
+      error: e => {
+        this.loading.set(false);
+        if (e.status === 404) this.notFound.set(true); else this.error.set(this.ui.errorText(e));
+      },
     });
   }
 
-  ngOnDestroy() {
-    this.stopCamera();
+  changeGrams(by: number) { this.grams = Math.min(2000, Math.max(5, Math.round(((+this.grams || 0) + by) / 5) * 5)); }
+
+  calories(product: Product) { return Math.round(product.calories * (+this.grams || 0) / 100); }
+
+  eat(product: Product) {
+    const part = (+this.grams || 0) / 100;
+    const food: Food = {
+      name: product.name, amount: `${this.grams} g`,
+      calories: product.calories * part, protein: product.protein * part, carbs: product.carbs * part,
+      fat: product.fat * part, fiber: product.fiber * part,
+      warnings: product.verdict.verdict === 'avoid' ? product.verdict.warnings.slice(0, 2) : [],
+    };
+    this.ui.openSheet(FoodSheetComponent, { foods: [food], mealType: mealForNow() });
   }
+
+  keep(product: Product) {
+    this.ui.openSheet(PantrySheetComponent, { item: { product: product.id, name: product.name, unit: 'pack', quantity: 1 } });
+  }
+
+  describeInstead() { this.ui.openSheet(FoodSheetComponent); }
 }

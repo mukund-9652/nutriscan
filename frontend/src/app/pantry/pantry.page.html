@@ -1,65 +1,51 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar>
-    <ion-title>Smart Pantry</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="addItem()" class="add-btn">
-        <ion-icon name="add" style="font-size: 20px;"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content>
-  <ion-card *ngIf="expiring.length" class="expiring-card">
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="time-outline"></ion-icon>
-        Expiring Soon
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-chip *ngFor="let item of expiring" color="danger" outline="true">
-        <ion-icon name="alert-circle-outline"></ion-icon>
-        <ion-label>{{ item.name }} &middot; {{ item.expiry_date }}</ion-label>
-      </ion-chip>
-    </ion-card-content>
-  </ion-card>
-
-  <div *ngIf="items.length; else empty">
-    <div class="pantry-summary">
-      <span class="summary-count">{{ items.length }}</span>
-      <span class="summary-label">items in pantry</span>
-    </div>
-
-    <div *ngFor="let group of groupedItems" class="category-group">
-      <div class="category-header">
-        <span class="cat-emoji">{{ group.emoji }}</span>
-        <span class="cat-label">{{ group.label }}</span>
-        <span class="cat-count">{{ group.items.length }}</span>
-      </div>
-      <div class="category-card">
-        <div *ngFor="let item of group.items; let last = last"
-             class="pantry-row" [class.no-border]="last"
-             (click)="editItem(item)">
-          <div class="item-info">
-            <span class="item-name">{{ item.name || item.custom_name }}</span>
-            <span class="item-meta">{{ item.quantity }} {{ item.unit }}</span>
-          </div>
-          <ion-icon name="chevron-forward-outline" class="row-arrow"></ion-icon>
-        </div>
-      </div>
-    </div>
+  <div class="page-head">
+    <div><h1>Pantry</h1>@if (items()?.length) { <p class="muted small">{{ items()!.length }} {{ items()!.length === 1 ? 'item' : 'items' }}</p> }</div>
+    @if (items()?.length) { <button class="btn quiet small-btn" (click)="edit()"><ion-icon name="add"></ion-icon>Add item</button> }
   </div>
 
-  <ng-template #empty>
-    <div class="empty-state">
-      <div class="empty-icon">🧺</div>
-      <h2>Your pantry is empty</h2>
-      <p>Scan a product or tap + to add items</p>
-      <ion-button shape="round" routerLink="/tabs/scanner">
-        <ion-icon name="barcode-outline" slot="start"></ion-icon>
-        Scan Product
-      </ion-button>
+  @if (error()) {
+    <div class="notice warn" role="alert"><ion-icon name="cloud-offline-outline"></ion-icon><span class="grow">{{ error() }}</span><button class="link" (click)="load()">Retry</button></div>
+  } @else if (!items()) {
+    <div class="working"><ion-spinner name="crescent"></ion-spinner></div>
+  } @else if (!items()!.length) {
+    <div class="empty">
+      <div class="picture">🧺</div>
+      <h2>What's in your kitchen?</h2>
+      <p>Add what you have at home. Meal ideas will use it, starting with what expires first.</p>
+      <button class="btn" (click)="edit()">Add your first item</button>
     </div>
-  </ng-template>
+  }
+
+  @if (soon().length) {
+    <div class="group">
+      <h2 class="amber">Use soon</h2>
+      <div class="card list">
+        @for (item of soon(); track item.id) {
+          <button class="row" (click)="edit(item)">
+            <span class="emoji">{{ emoji(item) }}</span>
+            <span class="grow"><span class="row-title">{{ item.name }}</span>
+              <span class="row-note" [class.amber]="daysUntil(item.expiry_date!) <= 1">{{ expiryText(item.expiry_date!) }}</span></span>
+            <span class="muted small">{{ item.quantity }} {{ item.unit }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @for (group of groups(); track group.value) {
+    <div class="group">
+      <h2>{{ group.label }}</h2>
+      <div class="card list">
+        @for (item of group.items; track item.id) {
+          <button class="row" (click)="edit(item)">
+            <span class="emoji">{{ group.emoji }}</span>
+            <span class="grow"><span class="row-title">{{ item.name }}</span>
+              @if (item.expiry_date) { <span class="row-note">{{ expiryText(item.expiry_date) }}</span> }</span>
+            <span class="muted small">{{ item.quantity }} {{ item.unit }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
 </ion-content>

@@ -1,12 +1,10 @@
-import json
-import requests
-from datetime import date, timedelta
-from django.conf import settings
+import re
+from datetime import timedelta
 from django.db.models import Sum
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from accounts.models import UserProfile
+from nutriscan.days import local_day
 from .models import NutritionLog, ActivityLog
 from .serializers import NutritionLogSerializer
 
@@ -17,10 +15,12 @@ def log_activity(user, action, detail=''):
 
 @api_view(['POST'])
 def log_nutrition(request):
-    serializer = NutritionLogSerializer(data=request.data)
+    many = isinstance(request.data, list)
+    serializer = NutritionLogSerializer(data=request.data[:20] if many else request.data, many=many)
     serializer.is_valid(raise_exception=True)
     serializer.save(user=request.user)
-    log_activity(request.user, 'meal_logged', f"{serializer.data.get('food_name')} ({serializer.data.get('calories')} kcal)")
+    for food in serializer.data if many else [serializer.data]:
+        log_activity(request.user, 'meal_logged', f"{food['food_name']} ({food['calories']} kcal)")
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -43,7 +43,7 @@ def meal_detail(request, pk):
 
 @api_view(['GET'])
 def today_summary(request):
-    today = date.today()
+    today = local_day(request.query_params.get('date'))
     logs = NutritionLog.objects.filter(user=request.user, date=today)
     totals = logs.aggregate(
         calories=Sum('calories'),
@@ -62,8 +62,8 @@ def today_summary(request):
 
 @api_view(['GET'])
 def week_summary(request):
-    today = date.today()
-    week_start = today - timedelta(days=today.weekday())
+    # The last seven days, so that Monday isn't an empty chart
+    week_start = local_day(request.query_params.get('date')) - timedelta(days=6)
     days = []
     for i in range(7):
         d = week_start + timedelta(days=i)
@@ -140,124 +140,113 @@ COMMON_FOODS = {
 }
 
 
+# A number, maybe a portion word, then the food: "2 idli", "3 slices of pizza"
+SIMPLE_FOOD = re.compile(
+    r'^(?:(\d+(?:\.\d+)?|an?|one|two|three|four|half)\s+)?'
+    r'(?:(?:cups?|packets?|packs?|plates?|pieces?|slices?|bowls?|glass(?:es)?|bars?)\s+(?:of\s+)?)?(.+)$')
+NUMBER_WORDS = {'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'half': 0.5}
+
+
+def known_food(description):
+    """Only an exact name counts. "Steak" holds "tea", and "idli with sambar" is more than idli."""
+    match = SIMPLE_FOOD.match(description.lower().strip(' .'))
+    if not match:
+        return None
+    count, name = match.groups()
+    names = [name, re.sub(r's$', '', name), re.sub(r'es$', '', name)]
+    key = next((n for n in names if n in COMMON_FOODS), None)
+    if not key:
+        return None
+    count = NUMBER_WORDS.get(count) or float(count or 1)
+    values = COMMON_FOODS[key]
+    food = {'name': key.capitalize(), 'amount': f"{count:g} x {values['serving']}"}
+    food['calories'] = round(values['calories'] * count)
+    for nutrient in ('protein', 'carbs', 'fat', 'fiber'):
+        food[nutrient] = round(values.get(nutrient, 0) * count, 1)
+    return food
+
+
+def ai_foods(description, image):
+    from nutriscan.ai_service import AiUnavailable, ask_ai_json, clean_food
+    what = 'in this photo of a meal' if image else 'in this meal, as the person described it'
+    data = ask_ai_json(f"""List the foods {what}, with the nutrition of the portion eaten.
+{f'The person says: "{description}"' if description else ''}
+
+Rules:
+- One entry for each separate food or dish. Keep a mixed dish, such as biryani, as one.
+- Use the amounts given. If there are none, take one normal portion for one person.
+- "amount" is short, such as "2 pieces" or "1 bowl, 200 g".
+- "ingredients" are the usual main ingredients, naming any milk, nuts, egg, wheat, soy, fish or sesame.
+- If there is no food, return an empty list.
+
+Return only JSON:
+{{"items": [{{"name": "", "amount": "", "calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0, "ingredients": [""]}}]}}""",
+                       image=image, max_tokens=1500, temperature=0.2)
+    items = data.get('items') if isinstance(data, dict) else data
+    items = [clean_food(i) for i in (items if isinstance(items, list) else [])][:12]
+    items = [i for i in items if i]
+    if not items:
+        raise AiUnavailable('No food was found there. Try describing it in a few words.', 422)
+    return items
+
+
 @api_view(['POST'])
 def estimate_nutrition(request):
-    from .models import NutritionCache
-    from nutriscan.ai_service import search_usda, parse_usda_food, call_cloudflare_ai_json, sanitize_user_input
+    """Turns words or a photo into foods that the person checks before they are saved."""
+    from nutriscan.ai_service import (
+        AiUnavailable, count_ai_use, food_text, parse_usda_food, sanitize_user_input, search_usda)
+    from nutriscan.food_safety import warnings_for
+    from nutriscan.person import Person
 
     description = sanitize_user_input(request.data.get('description', ''))
-    if not description:
+    image = request.data.get('image') or None
+    if image and not re.match(r'^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$', str(image)):
+        return Response({'error': "This picture can't be read."}, status=status.HTTP_400_BAD_REQUEST)
+    if not description and not image:
         return Response({'error': 'description is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-    desc_lower = description.lower()
-    multiplier = 1
-    for word in desc_lower.split():
-        try:
-            multiplier = int(word)
-            break
-        except ValueError:
-            pass
-
-    # Layer 1: Local common foods dictionary
-    for key, vals in COMMON_FOODS.items():
-        if key in desc_lower:
-            return Response({
-                'food_name': description,
-                'calories': round(vals['calories'] * multiplier),
-                'protein': round(vals['protein'] * multiplier, 1),
-                'carbs': round(vals['carbs'] * multiplier, 1),
-                'fat': round(vals['fat'] * multiplier, 1),
-                'fiber': round(vals.get('fiber', 0) * multiplier, 1),
-                'serving': vals['serving'],
-                'source': 'local',
-            })
-
-    # Layer 2: Check DB cache
-    cache_key = desc_lower.strip()
-    cached = NutritionCache.objects.filter(query=cache_key).first()
-    if cached:
-        return Response({
-            'food_name': cached.food_name,
-            'calories': round(cached.calories * multiplier),
-            'protein': round(cached.protein * multiplier, 1),
-            'carbs': round(cached.carbs * multiplier, 1),
-            'fat': round(cached.fat * multiplier, 1),
-            'fiber': round(cached.fiber * multiplier, 1),
-            'serving': cached.serving,
-            'source': cached.source,
-        })
-
-    # Layer 3: USDA FoodData Central API
-    usda_results = search_usda(desc_lower)
-    if usda_results:
-        parsed = parse_usda_food(usda_results[0])
-        NutritionCache.objects.create(
-            query=cache_key,
-            food_name=parsed['food_name'],
-            calories=parsed['calories'],
-            protein=parsed['protein'],
-            carbs=parsed['carbs'],
-            fat=parsed['fat'],
-            fiber=parsed['fiber'],
-            serving=parsed['serving'],
-            source='usda',
-        )
-        return Response({
-            'food_name': description,
-            'calories': round(parsed['calories'] * multiplier),
-            'protein': round(parsed['protein'] * multiplier, 1),
-            'carbs': round(parsed['carbs'] * multiplier, 1),
-            'fat': round(parsed['fat'] * multiplier, 1),
-            'fiber': round(parsed['fiber'] * multiplier, 1),
-            'serving': parsed['serving'],
-            'source': 'usda',
-        })
-
-    # Layer 4: AI fallback (Ollama for dev, Cloudflare for prod)
-    if settings.AI_PROVIDER == 'cloudflare' and settings.CLOUDFLARE_API_TOKEN:
-        prompt = f"""Estimate the nutritional content of this food: "{description}"
-Return ONLY valid JSON: {{"food_name": "name", "calories": number, "protein": number, "carbs": number, "fat": number, "fiber": number, "serving": "serving size"}}
-Be realistic. Use standard serving sizes. If a quantity is mentioned, multiply accordingly."""
-        data = call_cloudflare_ai_json(prompt)
-        if data and 'calories' in data:
-            data['source'] = 'ai_estimate'
-            data['disclaimer'] = 'AI-estimated values. May not be accurate.'
-            return Response(data)
+    food = None if image else known_food(description)
+    if food:
+        items, source = [food], 'local'
     else:
         try:
-            prompt = f"""Estimate the nutritional content of this food: "{description}"
-Return ONLY valid JSON: {{"food_name": "name", "calories": number, "protein": number, "carbs": number, "fat": number, "fiber": number, "serving": "serving size"}}
-Be realistic. If a quantity is mentioned, multiply accordingly."""
-            resp = requests.post(
-                f"{settings.OLLAMA_URL}/api/generate",
-                json={'model': settings.OLLAMA_MODEL, 'prompt': prompt, 'stream': False, 'format': 'json'},
-                timeout=20,
-            )
-            if resp.status_code == 200:
-                data = json.loads(resp.json().get('response', '{}'))
-                if 'calories' in data:
-                    data['source'] = 'ai_estimate'
-                    data['disclaimer'] = 'AI-estimated values. May not be accurate.'
-                    return Response(data)
-        except Exception:
-            pass
+            count_ai_use(request.user, 'photo' if image else 'estimate')
+            items, source = ai_foods(description, image), 'ai_estimate'
+        except AiUnavailable as error:
+            found = None if image or error.status == 422 else search_usda(description.lower())
+            if not found:
+                return Response({'error': str(error)}, status=error.status)
+            usda = parse_usda_food(found[0])
+            items = [{**usda, 'name': usda['food_name'].capitalize(), 'amount': usda['serving']}]
+            source = 'usda'
 
-    return Response({
-        'food_name': description,
-        'calories': 0, 'protein': 0, 'carbs': 0, 'fat': 0, 'fiber': 0,
-        'source': 'unknown',
-        'message': 'Could not estimate. Please enter values manually.',
-    })
+    person = Person(request.user)
+    for item in items:
+        item['warnings'] = warnings_for(food_text(item), person.allergies, person.restrictions)
+    return Response({'items': items, 'source': source})
+
+
+@api_view(['GET'])
+def recent_foods(request):
+    """What the person ate lately, once each, to log it again with one tap."""
+    seen, foods = set(), []
+    for log in NutritionLog.objects.filter(user=request.user).order_by('-id')[:60]:
+        if log.food_name.lower() not in seen:
+            seen.add(log.food_name.lower())
+            foods.append(NutritionLogSerializer(log).data)
+    return Response(foods[:8])
 
 
 @api_view(['GET'])
 def daily_targets(request):
-    profile = UserProfile.objects.filter(user=request.user).first()
-    cal = profile.daily_calorie_target if profile else 2000
+    from nutriscan.person import Person
+    person = Person(request.user)
+    cal = person.calorie_target
     return Response({
         'calories': cal,
         'protein': round(cal * 0.3 / 4),
         'carbs': round(cal * 0.4 / 4),
         'fat': round(cal * 0.3 / 9),
         'fiber': 30,
+        'is_personal': person.profile.daily_calorie_target is not None,
     })

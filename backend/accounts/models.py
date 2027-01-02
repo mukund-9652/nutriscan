@@ -102,7 +102,8 @@ class UserProfile(models.Model):
         multipliers = {'sedentary': 1.2, 'light': 1.375, 'moderate': 1.55, 'active': 1.725, 'extra': 1.9}
         tdee = bmr * multipliers.get(self.activity_level, 1.55)
         adjustments = {'lose': -500, 'gain': 300, 'maintain': 0}
-        return round(tdee + adjustments.get(self.goal, 0))
+        lowest = 1500 if self.gender == 'male' else 1200
+        return max(round(tdee + adjustments.get(self.goal, 0)), lowest)
 
 
 DRINK_TYPE_CHOICES = [

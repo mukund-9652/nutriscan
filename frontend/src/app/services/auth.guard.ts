@@ -1,20 +1,16 @@
-import { Injectable } from '@angular/core';
-import { CanActivate, Router } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, finalize, map, of } from 'rxjs';
 import { ApiService } from './api.service';
-import { Observable, of } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { UiService } from './ui.service';
 
-@Injectable({ providedIn: 'root' })
-export class AuthGuard implements CanActivate {
-  constructor(private api: ApiService, private router: Router) {}
-
-  canActivate(): Observable<boolean> {
-    return this.api.me().pipe(
-      map(() => true),
-      catchError(() => {
-        this.router.navigate(['/login']);
-        return of(false);
-      })
-    );
-  }
-}
+export const signedIn: CanActivateFn = () => {
+  const router = inject(Router);
+  const ui = inject(UiService);
+  const slow = setTimeout(() => ui.waking.set(true), 2500);
+  return inject(ApiService).me().pipe(
+    map(() => true),
+    catchError(error => of(router.createUrlTree(['/login'], [401, 403].includes(error.status) ? {} : { queryParams: { offline: 1 } }))),
+    finalize(() => { clearTimeout(slow); ui.waking.set(false); }),
+  );
+};
